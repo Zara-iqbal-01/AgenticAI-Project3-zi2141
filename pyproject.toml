@@ -1,0 +1,25 @@
+[project]
+name = "agenticai-project3-zi2141"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "zara-iqbal-01", email = "zi2141@columbia.edu" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=2.0.1",
+    "fastapi>=0.166.0",
+    "google-cloud-aiplatform>=2.12.0",
+    "litellm>=1.113.1",
+    "pandas>=3.1.2",
+    "requests>=2.34.2",
+    "uvicorn>=0.56.0",
+]
+
+[project.scripts]
+agenticai-project3-zi2141 = "agenticai_project3_zi2141:main"
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"
