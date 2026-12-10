@@ -4,69 +4,244 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fare Hike Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 20px; color: #222; }
-  button { padding: 10px 18px; font-size: 15px; cursor: pointer; }
-  table { border-collapse: collapse; margin: 12px 0 24px; width: 100%; }
-  th, td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  .muted { color: #666; }
+  :root { --ink:#1c1c1c; --muted:#6b6b6b; --line:#e6e3dd; --bg:#faf8f4; --card:#fff;
+          --accent:#0039a6; --neg:#c2410c; --pos:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding: 36px 24px 20px; max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  h1 .bullet { display:inline-block; width:26px; height:26px; border-radius:50%; background:var(--accent);
+               color:#fff; font-size:16px; text-align:center; line-height:26px; vertical-align:4px; margin-right:8px; }
+  .lede { color:var(--muted); max-width: 760px; line-height: 1.5; margin: 0; }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 24px 60px; }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 18px 0; }
+  select, input, button { font: inherit; padding: 9px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { cursor:pointer; background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.ghost { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { color:var(--muted); font-size: 14px; }
+  nav { display:flex; gap:4px; border-bottom:1px solid var(--line); margin: 10px 0 20px; }
+  nav button { background:none; border:none; color:var(--muted); border-radius:0; padding:10px 14px;
+               border-bottom:2px solid transparent; }
+  nav button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  .tab { display:none; } .tab.on { display:block; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin-bottom: 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .big { font-size: 28px; font-weight: 700; }
+  .label { color:var(--muted); font-size: 13px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  .neg { color:var(--neg); } .pos { color:var(--pos); }
+  .chat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; min-height: 240px; }
+  .msg { margin: 0 0 14px; line-height: 1.5; white-space: pre-wrap; }
+  .msg.user { font-weight: 600; }
+  .msg.user::before { content: "You: "; color: var(--muted); font-weight: 400; }
+  details { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+  details pre { white-space: pre-wrap; background:#f3f1ec; padding:8px; border-radius:6px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin: 10px 0; }
+  .chip { background:#fff; color:var(--ink); border:1px solid var(--line); font-size:13px; padding:6px 10px; }
+  .row { display:flex; gap:8px; margin-top: 12px; } .row input { flex:1; }
+  .people { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:10px; }
+  .person { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer; font-size:14px; }
+  .person:hover, .person.on { border-color: var(--accent); }
+  .person b { display:block; margin-bottom: 4px; }
+  .muted { color:var(--muted); }
+  canvas { max-height: 320px; }
 </style>
 </head>
 <body>
-<h1>Fare Hike Simulator</h1>
-<p>48 New Yorkers from Census data in Mott Haven, Jackson Heights, Bay Ridge and the Upper West Side
-   live through a subway fare change, week by week. Each one is an AI agent deciding how to get around.</p>
+<header>
+  <h1><span class="bullet">$</span>Fare Hike Simulator</h1>
+  <p class="lede">48 New Yorkers, sampled from 2023 Census records in Mott Haven, Jackson Heights,
+    Bay Ridge and the Upper West Side, live through a subway fare change week by week. Each one is an
+    AI agent with a budget, a commute, a memory and neighbors to talk to. A rules engine prices every
+    choice. Then you can ask an analyst what happened, or ask the residents themselves.</p>
+</header>
 
-<select id="scenario"></select>
-<button id="go">Run simulation</button>
-<p id="status" class="muted"></p>
-<div id="results"></div>
+<main>
+  <div class="bar">
+    <select id="scenario"></select>
+    <button id="run">Run a new simulation</button>
+    <button id="demo" class="ghost">Show the demo run</button>
+    <span id="status" class="status"></span>
+  </div>
+
+  <nav>
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="analyst">Ask the analyst</button>
+    <button data-tab="people">Interview residents</button>
+  </nav>
+
+  <section id="overview" class="tab on"></section>
+
+  <section id="analyst" class="tab">
+    <div class="chips" id="suggest"></div>
+    <div class="chat" id="analystLog"><p class="muted">Ask anything about this run. The analyst writes SQL over
+      every decision, cost and message, and draws charts.</p></div>
+    <div class="row"><input id="q" placeholder="e.g. Who changed how they get around, and why?">
+      <button id="ask">Ask</button></div>
+  </section>
+
+  <section id="people" class="tab">
+    <div class="grid2">
+      <div class="people" id="peopleList"></div>
+      <div>
+        <div class="chat" id="interviewLog"><p class="muted">Pick a resident on the left to interview them.</p></div>
+        <div class="row"><input id="iq" placeholder="Ask them anything…" disabled>
+          <button id="iask" disabled>Send</button></div>
+      </div>
+    </div>
+  </section>
+</main>
 
 <script>
 const $ = id => document.getElementById(id);
+const api = (path, body) => fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"},
+  body: JSON.stringify(body)} : {}).then(async r => { if (!r.ok) throw new Error((await r.json()).detail || r.status); return r.json(); });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const signed = (x, unit="") => x == null ? "–" : `<span class="${x < 0 ? "neg" : x > 0 ? "pos" : ""}">${x > 0 ? "+" : ""}${x}${unit}</span>`;
+const money = x => "$" + Math.round(x).toLocaleString();
+let jobId = null, analystHistory = [], interviewee = null, interviewHistory = [], charts = [];
 
-fetch("/api/scenarios").then(r => r.json()).then(list => {
-  $("scenario").innerHTML = list.map(s =>
-    `<option value="${s.key}">${s.name}: ${s.before} → ${s.after}</option>`).join("");
+// --- tabs ---
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button, .tab").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); $(b.dataset.tab).classList.add("on");
 });
 
-$("go").onclick = async () => {
-  $("go").disabled = true; $("results").innerHTML = "";
-  const job = await (await fetch("/api/simulations", {method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({scenario: $("scenario").value})})).json();
-  poll(job.job_id);
+// --- loading a run ---
+api("/api/scenarios").then(list => $("scenario").innerHTML =
+  list.map(s => `<option value="${s.key}">${esc(s.name)}: ${s.before} → ${s.after}</option>`).join(""));
+
+$("run").onclick = async () => {
+  $("run").disabled = true;
+  try { const job = await api("/api/simulations", {scenario: $("scenario").value}); poll(job.job_id); }
+  catch (e) { $("status").textContent = "Couldn't start: " + e.message; $("run").disabled = false; }
 };
+$("demo").onclick = () => load("demo");
 
 async function poll(id) {
-  const job = await (await fetch(`/api/simulations/${id}`)).json();
+  const job = await api(`/api/simulations/${id}`);
   if (job.status === "running") {
-    $("status").textContent = `Simulating week ${job.week + 1} of ${job.total_weeks}…`;
+    $("status").textContent = `48 residents deciding… week ${job.week + 1} of ${job.total_weeks}`;
     return setTimeout(() => poll(id), 2000);
   }
-  $("go").disabled = false;
+  $("run").disabled = false;
   if (job.status === "failed") { $("status").textContent = "Failed: " + job.error; return; }
-  $("status").textContent = `Done in ${job.summary.seconds}s`;
-  render(job.summary);
+  load(id, job);
 }
 
-function table(rows, cols) {
-  return `<table><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr>` +
-    rows.map(r => `<tr>${cols.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("") + "</table>";
+async function load(id, job) {
+  try { job = job || await api(`/api/simulations/${id}`); }
+  catch (e) { $("status").textContent = "No demo run available. Run a new simulation."; return; }
+  jobId = id; analystHistory = []; interviewee = null; interviewHistory = [];
+  $("status").textContent = id === "demo" ? "Showing the demo run." : `Your run finished in ${job.summary.seconds}s.`;
+  renderOverview(job.summary);
+  $("analystLog").innerHTML = `<p class="muted">Ask anything about this run. The analyst writes SQL over every decision,
+    cost and message, and draws charts.</p>`;
+  loadPeople();
 }
 
-function render(s) {
-  const sign = x => (x > 0 ? "+" : "") + x + "%";
-  $("results").innerHTML =
-    `<h2>Transit trips per week</h2>` + table(s.trips, ["neighborhood", "before", "after", "change_pct"]) +
-    `<p><b>All neighborhoods: ${sign(s.total_change_pct)}</b> &nbsp;|&nbsp; typical real-world response: ${sign(s.yardstick_change_pct)}
-     &nbsp;|&nbsp; nobody reacts: 0%</p>` +
-    `<h2>Opinion of fares</h2><p class="muted">-2 strongly against … +2 strongly in favor</p>` +
-    table(s.opinion, ["neighborhood", "before", "after"]) +
-    `<p class="muted">${s.calls} agent decisions · ${s.errors} errors · ${s.violations} rule violations ·
-     ${s.tokens.prompt_tokens.toLocaleString()} prompt + ${s.tokens.completion_tokens.toLocaleString()} completion tokens</p>`;
+// --- overview ---
+function renderOverview(s) {
+  charts.forEach(c => c.destroy()); charts = [];
+  const opMove = s.opinion.map(o => ({...o, change: +(o.after - o.before).toFixed(2)}));
+  $("overview").innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="label">Ridership change after the hike</div><div class="big">${signed(s.total_change_pct, "%")}</div>
+        <div class="label">Typical real-world response: ${signed(s.yardstick_change_pct, "%")} · nobody reacts: 0%</div></div>
+      <div class="card"><div class="label">Fare change</div><div class="big">+${s.fare_change_pct}%</div>
+        <div class="label">${esc(s.scenario)}</div></div>
+      <div class="card"><div class="label">Agent decisions</div><div class="big">${s.calls}</div>
+        <div class="label">${s.errors} errors · ${s.guardrail_retries} guardrail retries · ${s.messages_sent} neighbor messages</div></div>
+      <div class="card"><div class="label">Tokens used</div><div class="big">${Math.round((s.tokens.prompt_tokens + s.tokens.completion_tokens)/1000)}K</div>
+        <div class="label">${s.reflections} memory reflections · ${s.seconds}s</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><b>Opinion of fares, before vs after</b><p class="label">-2 strongly against … +2 strongly in favor</p>
+        <canvas id="opChart"></canvas></div>
+      <div class="card"><b>Subway &amp; bus rides per week</b><p class="label">All 12 residents per neighborhood</p>
+        <table><tr><th>Neighborhood</th><th>Before</th><th>After</th><th>Change</th></tr>
+        ${s.trips.map(t => `<tr><td>${esc(t.neighborhood)}</td><td>${t.before}</td><td>${t.after}</td><td>${signed(t.change_pct, "%")}</td></tr>`).join("")}
+        </table>
+        <p class="label" style="margin-top:14px">Opinion shift by neighborhood</p>
+        <table>${opMove.map(o => `<tr><td>${esc(o.neighborhood)}</td><td>${o.before} → ${o.after}</td><td>${signed(o.change)}</td></tr>`).join("")}</table>
+      </div>
+    </div>`;
+  charts.push(new Chart($("opChart"), {type: "bar", data: {labels: s.opinion.map(o => o.neighborhood),
+    datasets: [{label: "Before", data: s.opinion.map(o => o.before), backgroundColor: "#b9c6e6"},
+               {label: "After", data: s.opinion.map(o => o.after), backgroundColor: "#0039a6"}]},
+    options: {scales: {y: {suggestedMin: -1, suggestedMax: 1.5}}}}));
 }
+
+// --- analyst ---
+const SUGGESTIONS = ["Who was hit hardest by the fare change, and how did they respond?",
+  "Did talking to neighbors change anyone's opinion?",
+  "Compare how Mott Haven and the Upper West Side felt about fares week by week.",
+  "What share of their income do residents in each neighborhood spend getting around?"];
+$("suggest").innerHTML = SUGGESTIONS.map(q => `<button class="chip">${esc(q)}</button>`).join("");
+$("suggest").querySelectorAll(".chip").forEach(c => c.onclick = () => { $("q").value = c.textContent; askAnalyst(); });
+$("ask").onclick = askAnalyst; $("q").onkeydown = e => e.key === "Enter" && askAnalyst();
+
+async function askAnalyst() {
+  const q = $("q").value.trim(); if (!q || !jobId) return;
+  $("q").value = ""; $("ask").disabled = true;
+  if (!analystHistory.length) $("analystLog").innerHTML = "";
+  $("analystLog").insertAdjacentHTML("beforeend", `<p class="msg user">${esc(q)}</p><p class="msg muted" id="thinking">Querying the run…</p>`);
+  try {
+    const out = await api(`/api/simulations/${jobId}/ask`, {question: q, history: analystHistory});
+    $("thinking").remove();
+    const ids = out.charts.map((_, i) => `ac${Date.now()}${i}`);
+    $("analystLog").insertAdjacentHTML("beforeend",
+      `<p class="msg">${esc(out.answer)}</p>` + ids.map(id => `<canvas id="${id}"></canvas>`).join("") +
+      `<details><summary>${out.tool_calls.length} tool calls</summary>${out.tool_calls.map(c =>
+        `<pre>${esc(c.name)}: ${esc(c.args.query || JSON.stringify(c.args))}\n→ ${esc(c.result.slice(0, 400))}</pre>`).join("")}</details>`);
+    out.charts.forEach((c, i) => new Chart($(ids[i]), {type: c.type, data: {labels: c.labels,
+      datasets: c.series.map((s, k) => ({label: s.name, data: s.values,
+        backgroundColor: ["#0039a6", "#ff6319", "#00933c", "#fccc0a"][k % 4], borderColor: ["#0039a6", "#ff6319", "#00933c", "#fccc0a"][k % 4]}))},
+      options: {plugins: {title: {display: true, text: c.title}}, scales: {y: {title: {display: !!c.y_label, text: c.y_label}}}}}));
+    analystHistory.push({role: "user", content: q}, {role: "assistant", content: out.answer});
+  } catch (e) { $("thinking").textContent = "Error: " + e.message; $("thinking").removeAttribute("id"); }
+  $("ask").disabled = false;
+}
+
+// --- interviews ---
+async function loadPeople() {
+  const people = await api(`/api/simulations/${jobId}/residents`);
+  $("peopleList").innerHTML = people.map(p => `<div class="person" data-id="${p.id}">
+    <b>${p.age}, ${esc(p.sex)} · ${esc(p.neighborhood)}</b>
+    <span class="muted">${esc(p.employment)} · ${money(p.household_income)}/yr household of ${p.household_size}
+    · ${p.vehicles ? p.vehicles + " car" : "no car"}</span><br>
+    Opinion ${p.opinion_start ?? "–"} → ${p.opinion_end ?? "–"}</div>`).join("");
+  $("peopleList").querySelectorAll(".person").forEach(el => el.onclick = () => {
+    document.querySelectorAll(".person").forEach(x => x.classList.remove("on")); el.classList.add("on");
+    const p = people.find(x => x.id === el.dataset.id);
+    interviewee = p.id; interviewHistory = [];
+    $("interviewLog").innerHTML = `<p class="muted"><b>${p.age}-year-old ${esc(p.sex)}, ${esc(p.neighborhood)}.</b>
+      ${p.reflection ? "In their words: “" + esc(p.reflection) + "”" : ""}</p>`;
+    $("iq").disabled = $("iask").disabled = false; $("iq").focus();
+  });
+}
+$("iask").onclick = askResident; $("iq").onkeydown = e => e.key === "Enter" && askResident();
+
+async function askResident() {
+  const m = $("iq").value.trim(); if (!m || !interviewee) return;
+  $("iq").value = ""; $("iask").disabled = true;
+  $("interviewLog").insertAdjacentHTML("beforeend", `<p class="msg user">${esc(m)}</p><p class="msg muted" id="ithinking">…</p>`);
+  try {
+    const out = await api(`/api/simulations/${jobId}/interview`, {resident_id: interviewee, message: m, history: interviewHistory});
+    $("ithinking").outerHTML = `<p class="msg">${esc(out.reply)}</p>`;
+    interviewHistory.push({role: "user", content: m}, {role: "assistant", content: out.reply});
+  } catch (e) { $("ithinking").textContent = "Error: " + e.message; $("ithinking").removeAttribute("id"); }
+  $("iask").disabled = false;
+}
+
+load("demo");
 </script>
 </body>
 </html>
