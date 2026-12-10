@@ -14,8 +14,10 @@ from world import SCENARIOS
 
 app = FastAPI()
 
-# job_id -> status. In memory, so Cloud Run runs a single instance (--max-instances=1).
+# job_id -> status, and job_id -> the full run (every decision, memory, message).
+# In memory, so Cloud Run runs a single instance (--max-instances=1).
 jobs: dict[str, dict] = {}
+records: dict[str, dict] = {}
 
 
 class SimulationRequest(BaseModel):
@@ -47,6 +49,7 @@ def start_simulation(req: SimulationRequest):
     def work():
         try:
             record = simulate.run(req.scenario, on_progress=lambda w, _: job.update(week=w), save=False)
+            records[job_id] = record
             job.update(status="done", summary=simulate.summarize(record))
         except Exception as e:
             job.update(status="failed", error=f"{type(e).__name__}: {str(e)[:300]}")

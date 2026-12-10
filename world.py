@@ -71,6 +71,11 @@ class Resident:
     errand_mode: str
     errand_trips: int = ERRAND_TRIPS_PER_WEEK
     history: list = field(default_factory=list)  # one outcome dict per week
+    # Memory (filled by residents.py): recent weekly notes, a running summary of older
+    # weeks, and messages from neighbors waiting to be read next week.
+    notes: list = field(default_factory=list)
+    reflection: str = ""
+    inbox: list = field(default_factory=list)
 
     @property
     def id(self) -> str:

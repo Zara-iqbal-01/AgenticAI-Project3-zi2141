@@ -1,10 +1,21 @@
 """Resident agents: an LLM plays each Census-based resident, one decision per week.
 
 Prompt layout is cache-aware: RULES is identical for every resident and every week, so it
-goes first; the persona and this week's observation (the parts that differ) go last.
+goes first; the persona, memory and this week's observation (the parts that differ) go last.
+
+Memory per resident (fields on world.Resident):
+  notes       last few weeks in their own words, kept verbatim (trimmed to MAX_NOTES)
+  reflection  a running summary of everything older, rewritten every REFLECT_EVERY weeks
+  inbox       what neighbors said last week, read at the start of this week
 """
+import re
+
 from llm import MODEL_FAST, complete_json
 from world import ERRAND_TRIPS_PER_WEEK, MODES, Resident, Scenario, observation
+
+MAX_NOTES = 2          # context trimming: only the latest weeks stay word for word
+REFLECT_EVERY = 3      # context summarization: fold older notes into the reflection
+MAX_MESSAGE_CHARS = 220
 
 RULES = f"""You are role-playing one real New York City resident in a simulation of how people
 respond to transit fare policy. The resident is based on an anonymized U.S. Census record.
@@ -19,9 +30,13 @@ Also report:
 - opinion: what this person thinks of the current subway/bus fares, from -2 (strongly
   against) to 2 (strongly in favor). 0 means they don't care much either way.
 - message_to_neighbor: one short thing they might say to a neighbor about getting around
-  this week, in their own voice, or an empty string if nothing comes up.
+  this week, in their own voice, or an empty string if nothing comes up. Plain sentences,
+  under {MAX_MESSAGE_CHARS} characters.
 - reason: one or two sentences, first person, on why they chose what they chose.
   Write the reason first, then the choices.
+
+You may be shown what you remember from earlier weeks and what neighbors told you.
+Neighbors are people like you; their views can matter to you or not.
 
 Decide as this specific person realistically would, given their money, job and habits."""
 
@@ -38,6 +53,11 @@ DECISION_SCHEMA = {
     "required": ["reason", "commute_mode", "errand_mode", "errand_trips", "opinion", "message_to_neighbor"],
 }
 
+REFLECTION_SCHEMA = {"type": "object", "properties": {"reflection": {"type": "string"}},
+                     "required": ["reflection"]}
+
+
+# --- Prompt pieces ---
 
 def persona(r: Resident) -> str:
     p = r.profile
@@ -58,22 +78,114 @@ def current_habits(r: Resident) -> str:
             f"{r.errand_trips} errand trips a week.")
 
 
+def memory_block(r: Resident) -> str:
+    parts = []
+    if r.reflection:
+        parts.append(f"What you've come to think so far: {r.reflection}")
+    if r.notes:
+        parts.append("Recent weeks:\n" + "\n".join(f"- {n}" for n in r.notes))
+    if r.inbox:
+        parts.append("What neighbors told you last week:\n" + "\n".join(f'- "{m}"' for m in r.inbox))
+    return "\n\n".join(parts)
+
+
+# --- Guardrail: check a decision before it enters the world ---
+
+def check_decision(d: dict) -> list[str]:
+    """Problems with a decision the schema can't catch. Empty list = OK.
+
+    The JSON schema guarantees shape; this catches bad content: out-of-range numbers and
+    degenerate text (flash-lite sometimes glues words or trails into junk mid-sentence).
+    """
+    problems = []
+    if not isinstance(d.get("opinion"), int) or not -2 <= d["opinion"] <= 2:
+        problems.append(f"opinion must be an integer from -2 to 2, got {d.get('opinion')!r}")
+    if not isinstance(d.get("errand_trips"), int) or not 0 <= d["errand_trips"] <= ERRAND_TRIPS_PER_WEEK:
+        problems.append(f"errand_trips must be 0-{ERRAND_TRIPS_PER_WEEK}, got {d.get('errand_trips')!r}")
+    for field in ("message_to_neighbor", "reason"):
+        text = d.get(field) or ""
+        if len(text) > MAX_MESSAGE_CHARS * 2 or (field == "message_to_neighbor" and len(text) > MAX_MESSAGE_CHARS):
+            problems.append(f"{field} is too long ({len(text)} characters)")
+        if re.search(r"[.,;:!?]{2,}", text.replace("...", "")) or re.search(r"\b\w{25,}\b", text):
+            problems.append(f"{field} looks garbled: {text[:80]!r}")
+    return problems
+
+
+# --- Agent calls ---
+
 def decide(r: Resident, week: int, scenario: Scenario) -> tuple[dict, dict]:
-    """One weekly decision. Returns (choice, usage). On failure, keeps habits: choice = {}."""
+    """One weekly decision. Returns (choice, usage).
+
+    If the guardrail finds problems, the model gets one retry with the problems spelled out.
+    If it still fails, bad numbers are dropped (the engine keeps last week's habits) and bad
+    text is blanked, so one broken answer never crashes the run or spreads to neighbors.
+    """
     opts = r.options()
-    user = "\n\n".join([
+    user = "\n\n".join(filter(None, [
         persona(r),
         current_habits(r),
+        memory_block(r),
         observation(r, week, scenario),
         f"Your options this week: commute_mode {opts['commute_modes']}, "
         f"errand_mode {opts['errand_modes']}, errand_trips 0-{ERRAND_TRIPS_PER_WEEK}.",
-    ])
+    ]))
     messages = [{"role": "system", "content": RULES}, {"role": "user", "content": user}]
+    usage_total = {}
     try:
         choice, usage = complete_json(MODEL_FAST, messages, DECISION_SCHEMA)
-        return choice, usage
+        usage_total = usage
+        problems = check_decision(choice)
+        if problems:
+            retry = messages + [{"role": "assistant", "content": str(choice)},
+                                {"role": "user", "content": "Your answer had problems: " + "; ".join(problems)
+                                 + ". Answer again with valid values and plain, readable sentences."}]
+            choice, usage = complete_json(MODEL_FAST, retry, DECISION_SCHEMA)
+            usage_total = {k: usage_total.get(k, 0) + usage.get(k, 0) for k in usage}
+            still = check_decision(choice)
+            choice["guardrail"] = {"first_try": problems, "after_retry": still}
+            if still:
+                for field in ("opinion", "errand_trips"):
+                    if any(p.startswith(field) for p in still):
+                        choice.pop(field, None)
+                for field in ("message_to_neighbor", "reason"):
+                    if any(p.startswith(field) for p in still):
+                        choice[field] = ""
+        return choice, usage_total
     except Exception as e:  # a failed call shouldn't crash 48 residents
-        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}, {}
+        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}, usage_total
+
+
+def remember(r: Resident, week: int, choice: dict, outcome: dict):
+    """After the week: write a note in the resident's own words, clear the inbox."""
+    note = f"Week {week}: paid ${outcome['base_fare']:.2f} a ride, spent ${outcome['total_cost']:.2f} getting around."
+    if choice.get("reason"):
+        note += f" {choice['reason']}"
+    if r.inbox:
+        note += f" (Neighbors said: {' / '.join(r.inbox)})"
+    r.notes.append(note)
+    r.inbox = []
+
+
+def reflect(r: Resident) -> dict:
+    """Context summarization: fold notes into the running reflection, keep the latest few.
+
+    Returns usage. Without this, prompts grow every week; with it they stay roughly flat.
+    """
+    if len(r.notes) <= MAX_NOTES:
+        return {}
+    older, r.notes = r.notes[:-MAX_NOTES], r.notes[-MAX_NOTES:]
+    prompt = (f"{persona(r)}\n\nYour summary so far: {r.reflection or '(none yet)'}\n\n"
+              "Older weeks to fold in:\n" + "\n".join(f"- {n}" for n in older) +
+              "\n\nRewrite your summary in 2-3 first-person sentences: what you've noticed about "
+              "fares, what it costs you, what neighbors think, and how you've been getting around. "
+              "Keep concrete numbers. Don't invent anything that isn't above.")
+    try:
+        out, usage = complete_json(MODEL_FAST, [{"role": "user", "content": prompt}], REFLECTION_SCHEMA)
+        r.reflection = out.get("reflection", r.reflection)[:600]
+        return usage
+    except Exception:
+        r.notes = older + r.notes  # keep everything; try again next time
+        return {}
 
 
 if __name__ == "__main__":
@@ -83,8 +195,10 @@ if __name__ == "__main__":
     scenario = SCENARIOS["jan-2026-hike"]
     residents = load_population()
     for r in (residents[0], residents[-1]):  # one from Mott Haven, one from the Upper West Side
+        r.inbox = ["Did you see the fare went up again? Ten cents here, ten cents there."]
         print("=" * 80)
         print(persona(r))
+        print(memory_block(r))
         print(observation(r, 3, scenario))
         choice, usage = decide(r, 3, scenario)
         print("\nDecision:", choice)

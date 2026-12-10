@@ -4,6 +4,8 @@ The project ID comes from the environment, so the same code runs locally and on 
 """
 import json
 import os
+import random
+import time
 
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "agenticai-p3-zi2141")
 os.environ.setdefault("GOOGLE_CLOUD_PROJECT", PROJECT)
@@ -27,8 +29,23 @@ def usage_of(resp) -> dict:
     }
 
 
+MAX_ATTEMPTS = 4
+
+
 def complete(model: str, messages: list[dict], **kw):
-    return litellm.completion(model=model, vertex_location=LOCATION, messages=messages, **kw)
+    """One model call, retried with exponential backoff + jitter.
+
+    48 residents calling at once trips Vertex rate limits (429s); without retries a run
+    loses decisions and slows to a crawl. Waits ~1s, 2s, 4s between attempts.
+    """
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            return litellm.completion(model=model, vertex_location=LOCATION, messages=messages, **kw)
+        except (litellm.RateLimitError, litellm.ServiceUnavailableError, litellm.InternalServerError,
+                litellm.Timeout, litellm.APIConnectionError):
+            if attempt == MAX_ATTEMPTS - 1:
+                raise
+            time.sleep(2 ** attempt + random.random())
 
 
 def complete_json(model: str, messages: list[dict], schema: dict, **kw) -> tuple[dict, dict]:
