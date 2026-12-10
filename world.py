@@ -86,11 +86,10 @@ class Resident:
 
     @property
     def weekly_income(self) -> float:
+        """Household income per person, per week. Personal income misleads for people who
+        earn little themselves but live in a well-off household (students, spouses, retirees)."""
         p = self.profile
-        if (p.get("personal_income") or 0) > 0:
-            yearly = p["personal_income"]
-        else:  # no personal income: share of the household's
-            yearly = (p.get("household_income") or 0) / max(p.get("household_size") or 1, 1)
+        yearly = (p.get("household_income") or 0) / max(p.get("household_size") or 1, 1)
         return max(yearly / 52, 1.0)
 
     def options(self) -> dict:
@@ -207,9 +206,9 @@ if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print("Habit-only run (nobody reacts):\n")
     print(df.groupby(["neighborhood", "policy"]).agg(
-        avg_transit_cost=("transit_cost", "mean"),
-        avg_total_cost=("total_cost", "mean"),
-        avg_share_of_income_pct=("share_of_income_pct", "mean"),
+        avg_transit_cost=("transit_cost", "median"),
+        avg_total_cost=("total_cost", "median"),
+        avg_share_of_income_pct=("share_of_income_pct", "median"),
     ).round(2).to_string())
     print("\nSample observation an LLM resident would get in week 3:\n")
     print(observation(residents[0], 3, scenario))
