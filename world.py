@@ -14,7 +14,8 @@ POPULATION = Path(__file__).parent / "data" / "population.json"
 CAR_COST_PER_TRIP = 9.00       # gas + parking/tolls for a typical trip
 TAXI_COST_PER_TRIP = 22.00     # yellow cab / rideshare
 COMMUTE_TRIPS_PER_WEEK = 10    # 5 workdays x round trip
-ERRAND_TRIPS_PER_WEEK = 4      # groceries, appointments, visits
+ERRAND_TRIPS_PER_WEEK = 4      # usual errand trips: groceries, appointments, visits
+MAX_ERRAND_TRIPS = 6           # room to ride MORE when fares fall, not only less when they rise
 SHORT_COMMUTE_MINUTES = 25     # at or under this, walking/biking is realistic
 
 MODES = ("transit", "car", "walk_bike", "taxi", "other")
@@ -53,13 +54,41 @@ class Scenario:
         return self.weeks_before + self.weeks_after
 
 
+CURRENT = Policy("2026 fares", base_fare=3.00, weekly_cap=35.00)
+CAP_RIDES = CURRENT.weekly_cap / CURRENT.base_fare  # the cap is worth ~11.7 rides; keep that ratio
+
+
+def fare_policy(fare: float, name: str | None = None) -> Policy:
+    return Policy(name or f"${fare:.2f} fare", base_fare=round(fare, 2), weekly_cap=round(fare * CAP_RIDES))
+
+
 SCENARIOS = {
     "jan-2026-hike": Scenario(
         "January 2026 fare hike",
         before=Policy("2023 fares", base_fare=2.90, weekly_cap=34.00),
-        after=Policy("2026 fares", base_fare=3.00, weekly_cap=35.00),
+        after=CURRENT,
     ),
+    "hike-to-5": Scenario("What if the fare rose to $5?", before=CURRENT, after=fare_policy(5.00)),
+    "cut-to-2": Scenario("What if the fare fell to $2?", before=CURRENT, after=fare_policy(2.00)),
+    "free-transit": Scenario("What if subways and buses were free?", before=CURRENT,
+                             after=fare_policy(0.00, "free transit")),
 }
+
+MIN_FARE, MAX_FARE = 0.0, 10.0
+
+
+def get_scenario(key: str) -> Scenario:
+    """A preset scenario, or 'custom-4.25' for any fare from today's $3.00 to $4.25."""
+    if key in SCENARIOS:
+        return SCENARIOS[key]
+    if key.startswith("custom-"):
+        try:
+            fare = float(key.removeprefix("custom-"))
+        except ValueError:
+            raise KeyError(key)
+        if MIN_FARE <= fare <= MAX_FARE:
+            return Scenario(f"What if the fare were ${fare:.2f}?", before=CURRENT, after=fare_policy(fare))
+    raise KeyError(key)
 
 
 # --- Residents ---
@@ -114,7 +143,7 @@ class Resident:
             if self.commute_mode == "other":
                 commute.append("other")
         return {"commute_modes": commute, "errand_modes": allowed(short=True),
-                "errand_trips": [0, ERRAND_TRIPS_PER_WEEK]}
+                "errand_trips": [0, MAX_ERRAND_TRIPS]}
 
 
 def load_population() -> list[Resident]:
@@ -128,6 +157,41 @@ def load_population() -> list[Resident]:
 
 
 # --- One week ---
+
+def price_week(commute: str | None, errand: str, trips: int, policy: Policy) -> tuple[dict, dict, float]:
+    """Pure pricing: trips by mode, cost by mode, total for one week. No side effects."""
+    by_mode = {m: 0 for m in MODES}
+    if commute:
+        by_mode[commute] += COMMUTE_TRIPS_PER_WEEK
+    by_mode[errand] += trips
+    cost = {
+        "transit": policy.transit_cost(by_mode["transit"]),
+        "car": by_mode["car"] * CAR_COST_PER_TRIP,
+        "taxi": by_mode["taxi"] * TAXI_COST_PER_TRIP,
+    }
+    return by_mode, cost, round(sum(cost.values()), 2)
+
+
+def cost_menu(r: Resident, policy: Policy) -> list[str]:
+    """What each realistic choice would cost this resident this week, priced by the engine.
+    Used by the SHOW_COSTS experiment: do agents change behavior once the trade-offs are explicit?"""
+    opts, lines = r.options(), []
+    commutes = opts["commute_modes"] or [None]
+    for c in commutes:
+        for e in opts["errand_modes"]:
+            for t in sorted({0, r.errand_trips, ERRAND_TRIPS_PER_WEEK}):
+                if e != r.errand_mode and t == 0:
+                    continue
+                _, _, total = price_week(c, e, t, policy)
+                label = (f"commute by {c}, " if c else "") + (f"{t} errand trips by {e}" if t else "skip errands")
+                lines.append((total, f"{label}: ${total:.2f}/week ({100 * total / r.weekly_income:.1f}% of your income)"))
+    lines.sort()
+    seen, out = set(), []
+    for total, text in lines:
+        if text not in seen:
+            seen.add(text); out.append(text)
+    return out[:8]
+
 
 def apply_choice(r: Resident, choice: dict, policy: Policy, week: int) -> dict:
     """Validate a resident's choice against their options, then cost it out.
@@ -150,24 +214,12 @@ def apply_choice(r: Resident, choice: dict, policy: Policy, week: int) -> dict:
         errand = r.errand_mode
 
     trips = choice.get("errand_trips", r.errand_trips)
-    if not isinstance(trips, int) or not 0 <= trips <= ERRAND_TRIPS_PER_WEEK:
+    if not isinstance(trips, int) or not 0 <= trips <= MAX_ERRAND_TRIPS:
         violations.append(f"errand_trips {trips!r} out of range")
         trips = r.errand_trips
 
     r.commute_mode, r.errand_mode, r.errand_trips = commute, errand, trips
-
-    # Count trips by mode, then price them
-    by_mode = {m: 0 for m in MODES}
-    if commute:
-        by_mode[commute] += COMMUTE_TRIPS_PER_WEEK
-    by_mode[errand] += trips
-
-    cost = {
-        "transit": policy.transit_cost(by_mode["transit"]),
-        "car": by_mode["car"] * CAR_COST_PER_TRIP,
-        "taxi": by_mode["taxi"] * TAXI_COST_PER_TRIP,
-    }
-    total = round(sum(cost.values()), 2)
+    by_mode, cost, total = price_week(commute, errand, trips, policy)
     outcome = {
         "week": week, "resident_id": r.id, "neighborhood": r.profile["neighborhood"],
         "policy": policy.name, "base_fare": policy.base_fare,
@@ -183,8 +235,11 @@ def apply_choice(r: Resident, choice: dict, policy: Policy, week: int) -> dict:
 def observation(r: Resident, week: int, scenario: Scenario) -> str:
     """What a resident 'sees' at the start of a week, in plain words for the LLM."""
     policy, last = scenario.policy_for(week), (r.history[-1] if r.history else None)
-    lines = [f"It is week {week}. A subway or bus ride costs ${policy.base_fare:.2f}; "
-             f"you never pay more than ${policy.weekly_cap:.2f} for rides in a week."]
+    if policy.base_fare == 0:
+        lines = [f"It is week {week}. Subway and bus rides are free."]
+    else:
+        lines = [f"It is week {week}. A subway or bus ride costs ${policy.base_fare:.2f}; "
+                 f"you never pay more than ${policy.weekly_cap:.2f} for rides in a week."]
     prev = scenario.policy_for(week - 1) if week > 1 else policy
     if prev.base_fare != policy.base_fare:
         lines.append(f"This is new: last week a ride cost ${prev.base_fare:.2f}.")

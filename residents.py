@@ -8,10 +8,15 @@ Memory per resident (fields on world.Resident):
   reflection  a running summary of everything older, rewritten every REFLECT_EVERY weeks
   inbox       what neighbors said last week, read at the start of this week
 """
+import os
 import re
 
 from llm import MODEL_FAST, complete_json
-from world import ERRAND_TRIPS_PER_WEEK, MODES, Resident, Scenario, observation
+from world import ERRAND_TRIPS_PER_WEEK, MAX_ERRAND_TRIPS, MODES, Resident, Scenario, cost_menu, observation
+
+# Experiment switch: SHOW_COSTS=1 gives each resident an engine-priced menu of what every
+# option would cost them this week. Baseline runs leave it off.
+SHOW_COSTS = os.environ.get("SHOW_COSTS", "0") == "1"
 
 MAX_NOTES = 2          # context trimming: only the latest weeks stay word for word
 REFLECT_EVERY = 3      # context summarization: fold older notes into the reflection
@@ -23,7 +28,8 @@ respond to transit fare policy. The resident is based on an anonymized U.S. Cens
 Each week you decide how this person gets around:
 - commute_mode: how they get to work this week (null if they don't commute).
 - errand_mode: how they make other trips (groceries, appointments, visits).
-- errand_trips: how many errand trips they make this week (0 to {ERRAND_TRIPS_PER_WEEK}).
+- errand_trips: how many errand trips they make this week (0 to {MAX_ERRAND_TRIPS}; most
+  people make about {ERRAND_TRIPS_PER_WEEK}).
 Only choose from the options listed for this person. Modes: {", ".join(MODES)}.
 
 Also report:
@@ -100,8 +106,8 @@ def check_decision(d: dict) -> list[str]:
     problems = []
     if not isinstance(d.get("opinion"), int) or not -2 <= d["opinion"] <= 2:
         problems.append(f"opinion must be an integer from -2 to 2, got {d.get('opinion')!r}")
-    if not isinstance(d.get("errand_trips"), int) or not 0 <= d["errand_trips"] <= ERRAND_TRIPS_PER_WEEK:
-        problems.append(f"errand_trips must be 0-{ERRAND_TRIPS_PER_WEEK}, got {d.get('errand_trips')!r}")
+    if not isinstance(d.get("errand_trips"), int) or not 0 <= d["errand_trips"] <= MAX_ERRAND_TRIPS:
+        problems.append(f"errand_trips must be 0-{MAX_ERRAND_TRIPS}, got {d.get('errand_trips')!r}")
     for field in ("message_to_neighbor", "reason"):
         text = d.get(field) or ""
         if len(text) > MAX_MESSAGE_CHARS * 2 or (field == "message_to_neighbor" and len(text) > MAX_MESSAGE_CHARS):
@@ -126,8 +132,11 @@ def decide(r: Resident, week: int, scenario: Scenario) -> tuple[dict, dict]:
         current_habits(r),
         memory_block(r),
         observation(r, week, scenario),
+        ("What your options would cost you this week (walking or biking costs nothing but takes "
+         "longer and isn't practical for every trip or every person):\n" + "\n".join(f"- {line}" for line in
+            cost_menu(r, scenario.policy_for(week)))) if SHOW_COSTS else "",
         f"Your options this week: commute_mode {opts['commute_modes']}, "
-        f"errand_mode {opts['errand_modes']}, errand_trips 0-{ERRAND_TRIPS_PER_WEEK}.",
+        f"errand_mode {opts['errand_modes']}, errand_trips 0-{MAX_ERRAND_TRIPS}.",
     ]))
     messages = [{"role": "system", "content": RULES}, {"role": "user", "content": user}]
     usage_total = {}

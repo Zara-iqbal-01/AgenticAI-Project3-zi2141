@@ -10,19 +10,19 @@
           --accent:#0039a6; --neg:#c2410c; --pos:#15803d; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding: 36px 24px 20px; max-width: 1080px; margin: 0 auto; }
+  header { padding: 28px 24px 8px; max-width: 1240px; margin: 0 auto; }
   h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.5px; }
   h1 .bullet { display:inline-block; width:26px; height:26px; border-radius:50%; background:var(--accent);
                color:#fff; font-size:16px; text-align:center; line-height:26px; vertical-align:4px; margin-right:8px; }
-  .lede { color:var(--muted); max-width: 760px; line-height: 1.5; margin: 0; }
-  main { max-width: 1080px; margin: 0 auto; padding: 0 24px 60px; }
-  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 18px 0; }
+  .lede { color:var(--muted); max-width: 820px; line-height: 1.5; margin: 0; }
+  main { max-width: 1240px; margin: 0 auto; padding: 0 24px 60px; }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin: 16px 0; }
   select, input, button { font: inherit; padding: 9px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; }
   button { cursor:pointer; background:var(--accent); color:#fff; border-color:var(--accent); }
   button.ghost { background:#fff; color:var(--accent); }
   button:disabled { opacity:.5; cursor:default; }
   .status { color:var(--muted); font-size: 14px; }
-  nav { display:flex; gap:4px; border-bottom:1px solid var(--line); margin: 10px 0 20px; }
+  nav { display:flex; gap:4px; border-bottom:1px solid var(--line); margin: 6px 0 16px; }
   nav button { background:none; border:none; color:var(--muted); border-radius:0; padding:10px 14px;
                border-bottom:2px solid transparent; }
   nav button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
@@ -37,48 +37,93 @@
   th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; }
   th:first-child, td:first-child { text-align:left; }
   .neg { color:var(--neg); } .pos { color:var(--pos); }
-  .chat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; min-height: 240px; }
-  .msg { margin: 0 0 14px; line-height: 1.5; white-space: pre-wrap; }
+  .chat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; min-height: 200px; }
+  .msg { margin: 0 0 12px; line-height: 1.5; white-space: pre-wrap; }
   .msg.user { font-weight: 600; }
   .msg.user::before { content: "You: "; color: var(--muted); font-weight: 400; }
   details { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
   details pre { white-space: pre-wrap; background:#f3f1ec; padding:8px; border-radius:6px; }
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin: 10px 0; }
   .chip { background:#fff; color:var(--ink); border:1px solid var(--line); font-size:13px; padding:6px 10px; }
-  .row { display:flex; gap:8px; margin-top: 12px; } .row input { flex:1; }
-  .people { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:10px; }
-  .person { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer; font-size:14px; }
-  .person:hover, .person.on { border-color: var(--accent); }
-  .person b { display:block; margin-bottom: 4px; }
+  .row { display:flex; gap:8px; margin-top: 10px; } .row input { flex:1; min-width: 0; }
   .muted { color:var(--muted); }
-  canvas { max-height: 320px; }
+  .chartbox canvas { max-height: 320px; }
+
+  /* --- neighborhood view --- */
+  .town { display:grid; grid-template-columns: minmax(0, 1fr) 340px; gap:16px; align-items:start; }
+  @media (max-width: 1000px) { .town { grid-template-columns: 1fr; } }
+  .hoods { display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 10px; }
+  .hood { background:#fff; color:var(--ink); border:2px solid var(--line); font-weight:600; font-size:14px; padding:7px 12px; }
+  .hood.on { border-color: var(--hood, var(--accent)); background: var(--hood, var(--accent)); color:#fff; }
+  .stage { position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#222; }
+  #town { width:100%; height:auto; display:block; cursor:default; }
+  .controls { display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .controls input[type=range] { flex:1; min-width:160px; padding:0; }
+  .weekpill { font-size:13px; color:var(--muted); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:8px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:-1px; margin-right:4px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .panel h3 { margin:0 0 4px; font-size:17px; }
+  .panel .who { font-size:13px; color:var(--muted); line-height:1.5; }
+  .panel .now { margin:12px 0; padding:10px; background:#f6f4ef; border-radius:10px; font-size:13px; line-height:1.5; }
+  .panel .quote { font-style:italic; }
+  .spark { width:100%; height:54px; }
+  #ilog { max-height: 260px; overflow:auto; margin-top:10px; font-size:14px; }
+  .kv { display:grid; grid-template-columns: 1fr auto; gap:4px 10px; font-size:13px; margin-top:8px; }
 </style>
 </head>
 <body>
 <header>
   <h1><span class="bullet">$</span>Fare Hike Simulator</h1>
-  <p class="lede">48 New Yorkers, sampled from 2023 Census records in Mott Haven, Jackson Heights,
-    Bay Ridge and the Upper West Side, live through a subway fare change week by week. Each one is an
-    AI agent with a budget, a commute, a memory and neighbors to talk to. A rules engine prices every
-    choice. Then you can ask an analyst what happened, or ask the residents themselves.</p>
+  <p class="lede">48 New Yorkers, sampled from 2023 Census records in Mott Haven, Jackson Heights, Bay Ridge
+    and the Upper West Side, live through a subway fare change week by week: the real January 2026 hike, or any
+    fare you want to test. Each one is an AI agent with a budget, a commute, a memory and neighbors. Watch them go
+    about their week, then click anyone to stop them and ask how the fares are treating them.</p>
 </header>
 
 <main>
   <div class="bar">
     <select id="scenario"></select>
+    <span id="customBox" style="display:none">$<input id="customFare" type="number" min="0" max="10" step="0.05"
+      value="4.00" style="width:90px"></span>
     <button id="run">Run a new simulation</button>
-    <button id="demo" class="ghost">Show the demo run</button>
+    <button id="demo" class="ghost">Show saved run</button>
     <span id="status" class="status"></span>
   </div>
 
   <nav>
-    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="streets" class="on">Neighborhoods</button>
+    <button data-tab="overview">Overview</button>
     <button data-tab="analyst">Ask the analyst</button>
-    <button data-tab="people">Interview residents</button>
   </nav>
 
-  <section id="overview" class="tab on"></section>
+  <!-- ===== Neighborhoods ===== -->
+  <section id="streets" class="tab on">
+    <div class="hoods" id="hoods"></div>
+    <div class="town">
+      <div>
+        <div class="stage"><canvas id="town" width="960" height="560"></canvas></div>
+        <div class="controls">
+          <button id="play">❚❚ Pause</button>
+          <input id="weekSlider" type="range" min="1" max="6" step="1" value="1">
+          <span class="weekpill" id="weekLabel"></span>
+        </div>
+        <div class="legend">
+          <span><span class="dot" style="background:#2e9e44"></span>likes the fares</span>
+          <span><span class="dot" style="background:#bdbdbd"></span>doesn't care</span>
+          <span><span class="dot" style="background:#c0392b"></span>against the fares</span>
+          <span>▲▼ opinion just changed</span>
+          <span>🚇 riding transit · 🚗 driving · 🚲 biking · 🛍 errands</span>
+        </div>
+      </div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+  </section>
 
+  <!-- ===== Overview ===== -->
+  <section id="overview" class="tab"></section>
+
+  <!-- ===== Analyst ===== -->
   <section id="analyst" class="tab">
     <div class="chips" id="suggest"></div>
     <div class="chat" id="analystLog"><p class="muted">Ask anything about this run. The analyst writes SQL over
@@ -86,44 +131,53 @@
     <div class="row"><input id="q" placeholder="e.g. Who changed how they get around, and why?">
       <button id="ask">Ask</button></div>
   </section>
-
-  <section id="people" class="tab">
-    <div class="grid2">
-      <div class="people" id="peopleList"></div>
-      <div>
-        <div class="chat" id="interviewLog"><p class="muted">Pick a resident on the left to interview them.</p></div>
-        <div class="row"><input id="iq" placeholder="Ask them anything…" disabled>
-          <button id="iask" disabled>Send</button></div>
-      </div>
-    </div>
-  </section>
 </main>
 
 <script>
+/* ==================================================================
+   Shared helpers
+   ================================================================== */
 const $ = id => document.getElementById(id);
 const api = (path, body) => fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"},
   body: JSON.stringify(body)} : {}).then(async r => { if (!r.ok) throw new Error((await r.json()).detail || r.status); return r.json(); });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const signed = (x, unit="") => x == null ? "–" : `<span class="${x < 0 ? "neg" : x > 0 ? "pos" : ""}">${x > 0 ? "+" : ""}${x}${unit}</span>`;
-const money = x => "$" + Math.round(x).toLocaleString();
-let jobId = null, analystHistory = [], interviewee = null, interviewHistory = [], charts = [];
+const money = x => "$" + Math.round(x || 0).toLocaleString();
+const fareText = f => f === 0 ? "free" : `$${f.toFixed(2)} a ride`;
+let jobId = null, analystHistory = [], charts = [];
 
-// --- tabs ---
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button, .tab").forEach(x => x.classList.remove("on"));
   b.classList.add("on"); $(b.dataset.tab).classList.add("on");
 });
 
-// --- loading a run ---
-api("/api/scenarios").then(list => $("scenario").innerHTML =
-  list.map(s => `<option value="${s.key}">${esc(s.name)}: ${s.before} → ${s.after}</option>`).join(""));
-
+/* ==================================================================
+   Scenario controls + loading a run
+   ================================================================== */
+let presets = [];
+api("/api/scenarios").then(s => {
+  presets = s.presets;
+  $("scenario").innerHTML = presets.map(p => `<option value="${p.key}">${esc(p.name)} ${p.before} → ${p.after}</option>`).join("")
+    + `<option value="custom">Try any fare…</option>`;
+  $("scenario").value = "jan-2026-hike"; syncControls();
+});
+function syncControls() {
+  const p = presets.find(x => x.key === $("scenario").value);
+  $("customBox").style.display = $("scenario").value === "custom" ? "inline" : "none";
+  $("demo").disabled = !(p && p.demo);
+  $("demo").title = p && p.demo ? "Open a finished run of this scenario instantly" : "No saved run for this one: run a new simulation";
+}
+$("scenario").onchange = syncControls;
+function scenarioKey() {
+  if ($("scenario").value !== "custom") return $("scenario").value;
+  return "custom-" + Math.min(10, Math.max(0, parseFloat($("customFare").value) || 0)).toFixed(2);
+}
 $("run").onclick = async () => {
   $("run").disabled = true;
-  try { const job = await api("/api/simulations", {scenario: $("scenario").value}); poll(job.job_id); }
+  try { const job = await api("/api/simulations", {scenario: scenarioKey()}); poll(job.job_id); }
   catch (e) { $("status").textContent = "Couldn't start: " + e.message; $("run").disabled = false; }
 };
-$("demo").onclick = () => load("demo");
+$("demo").onclick = () => { const p = presets.find(x => x.key === $("scenario").value); if (p && p.demo) load(p.demo); };
 
 async function poll(id) {
   const job = await api(`/api/simulations/${id}`);
@@ -138,24 +192,27 @@ async function poll(id) {
 
 async function load(id, job) {
   try { job = job || await api(`/api/simulations/${id}`); }
-  catch (e) { $("status").textContent = "No demo run available. Run a new simulation."; return; }
-  jobId = id; analystHistory = []; interviewee = null; interviewHistory = [];
-  $("status").textContent = id === "demo" ? "Showing the demo run." : `Your run finished in ${job.summary.seconds}s.`;
+  catch (e) { $("status").textContent = "No saved run available. Run a new simulation."; return; }
+  jobId = id; analystHistory = [];
+  $("status").textContent = id.startsWith("demo") ? `Showing a saved run: ${job.summary.scenario}`
+    : `Your run finished in ${job.summary.seconds}s: ${job.summary.scenario}`;
   renderOverview(job.summary);
   $("analystLog").innerHTML = `<p class="muted">Ask anything about this run. The analyst writes SQL over every decision,
     cost and message, and draws charts.</p>`;
-  loadPeople();
+  Town.load(await api(`/api/simulations/${id}/timeline`));
 }
 
-// --- overview ---
+/* ==================================================================
+   Overview tab
+   ================================================================== */
 function renderOverview(s) {
   charts.forEach(c => c.destroy()); charts = [];
   const opMove = s.opinion.map(o => ({...o, change: +(o.after - o.before).toFixed(2)}));
   $("overview").innerHTML = `
     <div class="cards">
-      <div class="card"><div class="label">Ridership change after the hike</div><div class="big">${signed(s.total_change_pct, "%")}</div>
-        <div class="label">Typical real-world response: ${signed(s.yardstick_change_pct, "%")} · nobody reacts: 0%</div></div>
-      <div class="card"><div class="label">Fare change</div><div class="big">+${s.fare_change_pct}%</div>
+      <div class="card"><div class="label">Ridership change after the fare change</div><div class="big">${signed(s.total_change_pct, "%")}</div>
+        <div class="label">Typical real-world response: ${s.yardstick_change_pct == null ? "no standard estimate for free fares" : signed(s.yardstick_change_pct, "%")} · nobody reacts: 0%</div></div>
+      <div class="card"><div class="label">Fare change</div><div class="big">${s.fare_change_pct == null ? "–" : signed(s.fare_change_pct, "%")}</div>
         <div class="label">${esc(s.scenario)}</div></div>
       <div class="card"><div class="label">Agent decisions</div><div class="big">${s.calls}</div>
         <div class="label">${s.errors} errors · ${s.guardrail_retries} guardrail retries · ${s.messages_sent} neighbor messages</div></div>
@@ -163,7 +220,7 @@ function renderOverview(s) {
         <div class="label">${s.reflections} memory reflections · ${s.seconds}s</div></div>
     </div>
     <div class="grid2">
-      <div class="card"><b>Opinion of fares, before vs after</b><p class="label">-2 strongly against … +2 strongly in favor</p>
+      <div class="card chartbox"><b>Opinion of fares, before vs after</b><p class="label">-2 strongly against … +2 strongly in favor</p>
         <canvas id="opChart"></canvas></div>
       <div class="card"><b>Subway &amp; bus rides per week</b><p class="label">All 12 residents per neighborhood</p>
         <table><tr><th>Neighborhood</th><th>Before</th><th>After</th><th>Change</th></tr>
@@ -173,13 +230,16 @@ function renderOverview(s) {
         <table>${opMove.map(o => `<tr><td>${esc(o.neighborhood)}</td><td>${o.before} → ${o.after}</td><td>${signed(o.change)}</td></tr>`).join("")}</table>
       </div>
     </div>`;
+  if (!window.Chart) return;   // chart library didn't load: the tables above still show everything
   charts.push(new Chart($("opChart"), {type: "bar", data: {labels: s.opinion.map(o => o.neighborhood),
     datasets: [{label: "Before", data: s.opinion.map(o => o.before), backgroundColor: "#b9c6e6"},
                {label: "After", data: s.opinion.map(o => o.after), backgroundColor: "#0039a6"}]},
     options: {scales: {y: {suggestedMin: -1, suggestedMax: 1.5}}}}));
 }
 
-// --- analyst ---
+/* ==================================================================
+   Analyst tab
+   ================================================================== */
 const SUGGESTIONS = ["Who was hit hardest by the fare change, and how did they respond?",
   "Did talking to neighbors change anyone's opinion?",
   "Compare how Mott Haven and the Upper West Side felt about fares week by week.",
@@ -198,48 +258,564 @@ async function askAnalyst() {
     $("thinking").remove();
     const ids = out.charts.map((_, i) => `ac${Date.now()}${i}`);
     $("analystLog").insertAdjacentHTML("beforeend",
-      `<p class="msg">${esc(out.answer)}</p>` + ids.map(id => `<canvas id="${id}"></canvas>`).join("") +
+      `<p class="msg">${esc(out.answer)}</p>` + ids.map(id => `<div class="chartbox"><canvas id="${id}"></canvas></div>`).join("") +
       `<details><summary>${out.tool_calls.length} tool calls</summary>${out.tool_calls.map(c =>
         `<pre>${esc(c.name)}: ${esc(c.args.query || JSON.stringify(c.args))}\n→ ${esc(c.result.slice(0, 400))}</pre>`).join("")}</details>`);
-    out.charts.forEach((c, i) => new Chart($(ids[i]), {type: c.type, data: {labels: c.labels,
-      datasets: c.series.map((s, k) => ({label: s.name, data: s.values,
-        backgroundColor: ["#0039a6", "#ff6319", "#00933c", "#fccc0a"][k % 4], borderColor: ["#0039a6", "#ff6319", "#00933c", "#fccc0a"][k % 4]}))},
+    const pal = ["#0039a6", "#ff6319", "#00933c", "#fccc0a"];
+    if (window.Chart) out.charts.forEach((c, i) => new Chart($(ids[i]), {type: c.type, data: {labels: c.labels,
+      datasets: c.series.map((s, k) => ({label: s.name, data: s.values, backgroundColor: pal[k % 4], borderColor: pal[k % 4]}))},
       options: {plugins: {title: {display: true, text: c.title}}, scales: {y: {title: {display: !!c.y_label, text: c.y_label}}}}}));
     analystHistory.push({role: "user", content: q}, {role: "assistant", content: out.answer});
   } catch (e) { $("thinking").textContent = "Error: " + e.message; $("thinking").removeAttribute("id"); }
   $("ask").disabled = false;
 }
 
-// --- interviews ---
-async function loadPeople() {
-  const people = await api(`/api/simulations/${jobId}/residents`);
-  $("peopleList").innerHTML = people.map(p => `<div class="person" data-id="${p.id}">
-    <b>${p.age}, ${esc(p.sex)} · ${esc(p.neighborhood)}</b>
-    <span class="muted">${esc(p.employment)} · ${money(p.household_income)}/yr household of ${p.household_size}
-    · ${p.vehicles ? p.vehicles + " car" : "no car"}</span><br>
-    Opinion ${p.opinion_start ?? "–"} → ${p.opinion_end ?? "–"}</div>`).join("");
-  $("peopleList").querySelectorAll(".person").forEach(el => el.onclick = () => {
-    document.querySelectorAll(".person").forEach(x => x.classList.remove("on")); el.classList.add("on");
-    const p = people.find(x => x.id === el.dataset.id);
-    interviewee = p.id; interviewHistory = [];
-    $("interviewLog").innerHTML = `<p class="muted"><b>${p.age}-year-old ${esc(p.sex)}, ${esc(p.neighborhood)}.</b>
-      ${p.reflection ? "In their words: “" + esc(p.reflection) + "”" : ""}</p>`;
-    $("iq").disabled = $("iask").disabled = false; $("iq").focus();
-  });
-}
-$("iask").onclick = askResident; $("iq").onkeydown = e => e.key === "Enter" && askResident();
+/* ==================================================================
+   Town: four illustrated neighborhoods with residents living their week.
+   Every movement comes from the resident's actual decision that week:
+   transit -> walks into the station; car -> drives off; walk_bike -> bikes or walks;
+   errands -> visits shops (as many trips as they chose).
+   ================================================================== */
+const W = 960, H = 560;
+const SW_UP = 318, SW_LOW = 428;          // the two sidewalks people walk along
+const LANE_E = 352, LANE_W = 392;         // eastbound / westbound driving lanes
+const CURB_Y = 338;                       // where cars park
+const WEEK_MS = 16000;                    // one simulated week on screen
+const MOOD = {"-2": "#c0392b", "-1": "#e67e22", "0": "#bdbdbd", "1": "#7fbf3f", "2": "#2e9e44"};
 
-async function askResident() {
-  const m = $("iq").value.trim(); if (!m || !interviewee) return;
-  $("iq").value = ""; $("iask").disabled = true;
-  $("interviewLog").insertAdjacentHTML("beforeend", `<p class="msg user">${esc(m)}</p><p class="msg muted" id="ithinking">…</p>`);
-  try {
-    const out = await api(`/api/simulations/${jobId}/interview`, {resident_id: interviewee, message: m, history: interviewHistory});
-    $("ithinking").outerHTML = `<p class="msg">${esc(out.reply)}</p>`;
-    interviewHistory.push({role: "user", content: m}, {role: "assistant", content: out.reply});
-  } catch (e) { $("ithinking").textContent = "Error: " + e.message; $("ithinking").removeAttribute("id"); }
-  $("iask").disabled = false;
+/* ---------- tiny drawing kit ---------- */
+function rr(ctx, x, y, w, h, r, fill) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
+function box(ctx, x, y, w, h, fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+function windows(ctx, x, y, w, h, cols, rows, color, frame) {
+  const gx = w / cols, gy = h / rows;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    box(ctx, x + i * gx + gx * 0.22, y + j * gy + gy * 0.2, gx * 0.56, gy * 0.55, frame || "#2b2b33");
+    box(ctx, x + i * gx + gx * 0.27, y + j * gy + gy * 0.25, gx * 0.46, gy * 0.45, color);
+  }
 }
+function tree(ctx, x, y, r, c1 = "#4f8a3c", c2 = "#3d7030") {
+  box(ctx, x - 2, y, 4, r * 0.9, "#6b4a2b");
+  ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x, y - r * 0.2, r, 0, 7); ctx.fill();
+  ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.45, r * 0.7, 0, 7); ctx.fill();
+}
+function awning(ctx, x, y, w, c1, c2) {
+  for (let i = 0; i < w; i += 10) box(ctx, x + i, y, Math.min(10, w - i), 12, (i / 10) % 2 ? c2 : c1);
+  ctx.fillStyle = c1; for (let i = 0; i < w; i += 10) { ctx.beginPath(); ctx.arc(x + i + 5, y + 12, 5, 0, Math.PI); ctx.fill(); }
+}
+function sign(ctx, x, y, text, bg = "#fff", fg = "#222", size = 11) {
+  ctx.font = `bold ${size}px ui-sans-serif, system-ui`; const w = ctx.measureText(text).width + 10;
+  rr(ctx, x - w / 2, y - size, w, size + 7, 3, bg); ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.fillText(text, x, y + 2); ctx.textAlign = "left";
+}
+function bullet(ctx, x, y, text, color) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 10px ui-sans-serif"; ctx.textAlign = "center"; ctx.fillText(text, x, y + 3.5); ctx.textAlign = "left";
+}
+function street(ctx, asphalt = "#4a4a50") {
+  box(ctx, 0, 300, W, 40, "#cfc8bb"); box(ctx, 0, 300, W, 3, "#b5ad9f");             // upper sidewalk
+  box(ctx, 0, 340, W, 70, asphalt);                                                   // road
+  ctx.setLineDash([18, 14]); ctx.strokeStyle = "#e8d36a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 375); ctx.lineTo(W, 375); ctx.stroke(); ctx.setLineDash([]);
+  box(ctx, 0, 410, W, 36, "#cfc8bb"); box(ctx, 0, 443, W, 3, "#b5ad9f");             // lower sidewalk
+}
+function crosswalk(ctx, x) { for (let i = 0; i < 6; i++) box(ctx, x - 18, 344 + i * 11, 36, 6, "#eeeeee"); }
+function stairsDown(ctx, x, y, label, color, line) {
+  box(ctx, x - 22, y - 6, 44, 20, "#2d3a2e"); box(ctx, x - 18, y - 2, 36, 14, "#111");
+  for (let i = 0; i < 4; i++) box(ctx, x - 16, y + i * 3, 32, 1.5, "#555");
+  ctx.fillStyle = "#3c6b3f"; [x - 22, x + 20].forEach(px => { box(ctx, px, y - 22, 2, 18, "#3c6b3f"); ctx.beginPath(); ctx.arc(px + 1, y - 24, 4, 0, 7); ctx.fill(); });
+  sign(ctx, x, y - 28, label, "#111", "#fff", 10); bullet(ctx, x + 32, y - 30, line, color);
+}
+function busStop(ctx, x, y, label) {
+  box(ctx, x - 20, y - 26, 40, 3, "#5b6b7b"); box(ctx, x - 20, y - 26, 2, 26, "#5b6b7b"); box(ctx, x + 18, y - 26, 2, 26, "#5b6b7b");
+  box(ctx, x - 17, y - 22, 34, 14, "rgba(170,210,240,.55)"); sign(ctx, x + 30, y - 30, label, "#1d4f91", "#fff", 9);
+}
+
+/* ---------- the four neighborhoods ---------- */
+const SCENES = {
+  "Mott Haven": {
+    color: "#b5452b", subtitle: "South Bronx · brick tenements, bodegas, the expressway overhead",
+    station: {x: 640, y: SW_UP, label: "138 St", line: "6", color: "#00933c"},
+    bus: {x: 120, y: SW_UP, label: "Bx33"}, crosswalk: 470,
+    homes: [[38, 300], [92, 300], [180, 300], [232, 300], [318, 300], [370, 300], [455, 300], [520, 300], [735, 300], [790, 300], [865, 300], [915, 300]],
+    shops: [[110, 446, "Deli Grocery"], [250, 446, "Laundromat"], [640, 446, "Garden"], [830, 446, "Botánica"]],
+    park: [640, 500],
+    draw(ctx) {
+      box(ctx, 0, 0, W, 300, "#e9d9c6");
+      // elevated expressway across the top
+      box(ctx, 0, 52, W, 20, "#8d8d90"); box(ctx, 0, 70, W, 5, "#6e6e72");
+      for (let x = 30; x < W; x += 140) box(ctx, x, 75, 14, 30, "#7a7a7e");
+      // tenements
+      const bricks = ["#9c3d2a", "#b5452b", "#8a3a2c", "#a65a3a", "#93452f"];
+      [[10, 120, 110], [130, 140, 125], [280, 110, 120], [410, 130, 140], [700, 120, 120], [840, 135, 115]].forEach(([x, top, w], i) => {
+        box(ctx, x, top, w, 300 - top, bricks[i % 5]); box(ctx, x, top - 6, w, 8, "#5b2a1f");
+        windows(ctx, x + 6, top + 10, w - 12, 300 - top - 46, Math.round(w / 26), 5, "#f3e3b5");
+        // fire escape
+        ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 1.5;
+        for (let f = 0; f < 4; f++) { const fy = top + 28 + f * 30; ctx.strokeRect(x + w * 0.35, fy, w * 0.3, 10);
+          ctx.beginPath(); ctx.moveTo(x + w * 0.35, fy + 10); ctx.lineTo(x + w * 0.65, fy + 30); ctx.stroke(); }
+        box(ctx, x + w / 2 - 8, 278, 16, 22, "#3a2418");
+      });
+      // housing tower
+      box(ctx, 570, 85, 120, 215, "#c9a27a"); windows(ctx, 576, 95, 108, 170, 6, 9, "#fff1c9", "#7a5c3e");
+      box(ctx, 615, 274, 30, 26, "#4a3726"); sign(ctx, 630, 268, "Houses", "#2b5f3a", "#fff", 9);
+      // mural
+      ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.arc(470, 230, 26, 0, 7); ctx.fill();
+      ctx.fillStyle = "#3a86ff"; ctx.fillRect(430, 250, 80, 18); ctx.fillStyle = "#ff595e"; ctx.fillRect(445, 206, 22, 22);
+      street(ctx); crosswalk(ctx, 470);
+      // lower block: deli, laundromat, garden, botanica
+      box(ctx, 0, 446, W, 114, "#e6dccd");
+      box(ctx, 60, 452, 120, 108, "#f0e6d2"); awning(ctx, 60, 452, 120, "#f2c400", "#d9a400"); sign(ctx, 120, 490, "DELI GROCERY", "#c62828", "#fff", 10);
+      box(ctx, 200, 452, 110, 108, "#d8e4ef"); awning(ctx, 200, 452, 110, "#3b82c4", "#2f6aa1"); sign(ctx, 255, 490, "Laundromat", "#fff", "#2f6aa1", 10);
+      box(ctx, 560, 452, 170, 108, "#7fae5c"); sign(ctx, 645, 470, "Community Garden", "#fff", "#2f5d1e", 10);
+      for (let i = 0; i < 4; i++) { box(ctx, 580 + i * 38, 488, 30, 18, "#8b5a2b"); tree(ctx, 595 + i * 38, 486, 7, "#f2c14e", "#e0a800"); }
+      box(ctx, 770, 452, 120, 108, "#efe1f2"); awning(ctx, 770, 452, 120, "#7b3fa0", "#5e2f7d"); sign(ctx, 830, 490, "Botánica", "#fff", "#5e2f7d", 10);
+      // basketball court
+      box(ctx, 340, 452, 190, 108, "#c8644a"); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(350, 462, 170, 88);
+      ctx.beginPath(); ctx.arc(435, 506, 16, 0, 7); ctx.stroke();
+      busStop(ctx, 120, SW_UP + 4, "Bx33"); stairsDown(ctx, 640, SW_UP + 8, "138 St", "#00933c", "6");
+    },
+    animate(ctx, t) {   // traffic on the expressway
+      for (let i = 0; i < 6; i++) { const x = ((t * 0.09 + i * 190) % (W + 80)) - 40;
+        rr(ctx, x, 55, 30, 11, 3, ["#d33", "#eee", "#3a6", "#36c", "#222", "#fb3"][i]); }
+      for (let i = 0; i < 5; i++) { const x = W - (((t * 0.07 + i * 230) % (W + 80)) - 40);
+        rr(ctx, x, 62, 26, 9, 3, ["#999", "#c84", "#258", "#eee", "#733"][i]); }
+    },
+  },
+
+  "Jackson Heights": {
+    color: "#b933ad", subtitle: "Queens · the 7 train overhead, shops from every corner of the world",
+    station: {x: 300, y: SW_UP, label: "82 St", line: "7", color: "#b933ad"},
+    bus: {x: 760, y: SW_UP, label: "Q32"}, crosswalk: 520,
+    homes: [[40, 300], [96, 300], [150, 300], [205, 300], [390, 300], [445, 300], [610, 300], [660, 300], [710, 300], [840, 300], [890, 300], [935, 300]],
+    shops: [[70, 446, "Sweets"], [200, 446, "Jewelry"], [330, 446, "Momos"], [460, 446, "Groceria"], [600, 446, "Travel"], [740, 446, "Bakery"], [880, 446, "Phones"]],
+    park: [520, 280],
+    draw(ctx) {
+      box(ctx, 0, 0, W, 300, "#dfe6ee");
+      // garden co-ops with courtyards
+      const tones = ["#c99a6b", "#b98a5c", "#d6ad7c", "#c48e62"];
+      [[10, 110, 230], [350, 120, 150], [580, 115, 170], [800, 110, 160]].forEach(([x, top, w], i) => {
+        box(ctx, x, top, w, 300 - top, tones[i]); box(ctx, x, top - 8, w, 10, "#8a5f3a");
+        windows(ctx, x + 6, top + 14, w - 12, 300 - top - 56, Math.round(w / 24), 5, "#fff4d6");
+        for (let d = x + 30; d < x + w; d += 55) { box(ctx, d, 278, 14, 22, "#5a3b22"); rr(ctx, d - 4, 272, 22, 6, 2, "#2f6b3a"); }
+      });
+      box(ctx, 245, 130, 100, 170, "#8fbf6a"); [265, 300, 330].forEach(x => tree(ctx, x, 200, 16));
+      box(ctx, 510, 150, 66, 150, "#8fbf6a"); tree(ctx, 543, 210, 18);
+      // the el
+      box(ctx, 0, 40, W, 16, "#3f5b4a"); box(ctx, 0, 56, W, 6, "#2d4236");
+      for (let x = 0; x < W; x += 24) { ctx.strokeStyle = "#2d4236"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x + 12, 56); ctx.stroke(); }
+      for (let x = 40; x < W; x += 160) box(ctx, x, 62, 10, 50, "#3f5b4a");
+      street(ctx, "#47474c"); crosswalk(ctx, 520);
+      // string lights over the shops
+      ctx.strokeStyle = "#555"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 452); ctx.quadraticCurveTo(W / 2, 470, W, 452); ctx.stroke();
+      // shops, every awning a different color
+      box(ctx, 0, 446, W, 114, "#e9e1d4");
+      const aw = [["#e63946", "#c22f3b"], ["#ffb703", "#e09f00"], ["#2a9d8f", "#21867a"], ["#8338ec", "#6a2bc4"], ["#fb5607", "#d84a05"], ["#ff006e", "#d4005c"], ["#3a86ff", "#2f6fd4"]];
+      this.shops.forEach(([x, , name], i) => { box(ctx, x - 58, 452, 116, 108, "#f8f3ea"); awning(ctx, x - 58, 452, 116, ...aw[i]);
+        sign(ctx, x, 488, name, aw[i][0], "#fff", 10); windows(ctx, x - 50, 500, 100, 40, 3, 1, "#fff9e8", "#555"); });
+      for (let x = 20; x < W; x += 34) { ctx.fillStyle = ["#ffd166", "#ef476f", "#06d6a0", "#118ab2"][(x / 34 | 0) % 4];
+        ctx.beginPath(); ctx.arc(x, 452 + 18 * Math.sin(Math.PI * x / W), 3, 0, 7); ctx.fill(); }
+      busStop(ctx, 760, SW_UP + 4, "Q32");
+      // station stairs up to the el
+      box(ctx, 280, 62, 40, 250, "rgba(63,91,74,.85)"); for (let s = 0; s < 18; s++) box(ctx, 284, 70 + s * 13, 32, 3, "#2d4236");
+      sign(ctx, 300, 104, "82 St", "#111", "#fff", 10); bullet(ctx, 334, 100, "7", "#b933ad");
+    },
+    animate(ctx, t) {   // a 7 train rolls through every so often
+      const period = 9000, phase = t % period;
+      if (phase < 4200) { const x = W + 40 - (phase / 4200) * (W + 520);
+        for (let c = 0; c < 5; c++) { rr(ctx, x + c * 96, 28, 92, 14, 3, "#c9ccd1"); box(ctx, x + c * 96, 36, 92, 3, "#b933ad");
+          for (let w = 0; w < 5; w++) box(ctx, x + c * 96 + 6 + w * 17, 30, 10, 5, "#4a5568"); } }
+    },
+  },
+
+  "Bay Ridge": {
+    color: "#fccc0a", subtitle: "Brooklyn · rowhouses with stoops, the end of the R line, the bridge on the water",
+    station: {x: 520, y: SW_UP, label: "95 St", line: "R", color: "#fccc0a"},
+    bus: {x: 230, y: SW_UP, label: "B63"}, crosswalk: 380,
+    homes: [[30, 300], [78, 300], [126, 300], [174, 300], [300, 300], [348, 300], [610, 300], [658, 300], [706, 300], [754, 300], [850, 300], [898, 300]],
+    shops: [[110, 446, "Pizza"], [250, 446, "Diner"], [740, 446, "Pharmacy"], [880, 446, "Bakery"]],
+    park: [470, 500],
+    draw(ctx) {
+      // harbor with the bridge
+      const sky = ctx.createLinearGradient(0, 0, 0, 120); sky.addColorStop(0, "#bcd8ef"); sky.addColorStop(1, "#e6f0f7");
+      box(ctx, 0, 0, W, 120, sky); box(ctx, 0, 70, W, 50, "#5b8db8");
+      ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 3; box(ctx, 150, 8, 8, 70, "#b7c0c8"); box(ctx, 760, 8, 8, 70, "#b7c0c8");
+      ctx.beginPath(); ctx.moveTo(0, 50); ctx.quadraticCurveTo(154, 6, 154, 8); ctx.quadraticCurveTo(460, 70, 764, 8); ctx.quadraticCurveTo(764, 8, W, 50); ctx.stroke();
+      box(ctx, 0, 58, W, 5, "#9aa5ae"); ctx.lineWidth = 1; for (let x = 160; x < 760; x += 16) { ctx.beginPath(); ctx.moveTo(x, 58); ctx.lineTo(x, 58 - 48 * (1 - Math.pow((x - 460) / 300, 2))); ctx.stroke(); }
+      box(ctx, 0, 118, W, 8, "#9c9c9c"); for (let x = 0; x < W; x += 12) box(ctx, x, 112, 2, 8, "#777");
+      box(ctx, 0, 126, W, 174, "#e8e2d6");
+      // rowhouses with stoops, bay windows, trees
+      const fronts = ["#c7b299", "#b9786a", "#d9cbb4", "#a56b5a", "#cdb79e", "#b48b6e"];
+      const rows = [[10, 8], [280, 3], [590, 5], [830, 3]];
+      rows.forEach(([x0, n]) => { for (let i = 0; i < n; i++) { const x = x0 + i * 48; const c = fronts[(x0 / 10 + i) % 6];
+        box(ctx, x, 168, 46, 132, c); box(ctx, x, 162, 46, 8, "#6d5444");
+        windows(ctx, x + 4, 178, 38, 64, 2, 2, "#fdf5e2", "#4b3a2f"); rr(ctx, x + 8, 246, 30, 18, 3, "#ece4d6");
+        box(ctx, x + 16, 270, 14, 30, "#4b3227"); for (let s = 0; s < 4; s++) box(ctx, x + 12 - s, 290 + s * 3, 22 + s * 2, 3, "#9b8f80"); } });
+      [60, 200, 440, 560, 800, 940].forEach(x => tree(ctx, x, 290, 18, "#5c9a43", "#477f33"));
+      street(ctx, "#4d4d52"); crosswalk(ctx, 380);
+      // parked cars along the curb (it's a driving neighborhood)
+      [[40, "#7a1f1f"], [430, "#2f4f6f"], [600, "#d0d0d0"], [810, "#2f6f4f"]].forEach(([x, c]) => rr(ctx, x, 341, 40, 16, 4, c));
+      // lower block
+      box(ctx, 0, 446, W, 114, "#e5ddcf");
+      box(ctx, 50, 452, 120, 108, "#f4ead8"); awning(ctx, 50, 452, 120, "#2e7d32", "#c62828"); sign(ctx, 110, 490, "Pizza", "#fff", "#c62828");
+      box(ctx, 190, 452, 120, 108, "#eaf1f6"); rr(ctx, 200, 470, 100, 14, 7, "#c0c7cd"); sign(ctx, 250, 490, "Diner", "#d84315", "#fff");
+      box(ctx, 360, 452, 220, 108, "#8db96b"); sign(ctx, 470, 470, "Shore Rd Park", "#fff", "#2f5d1e", 10);
+      [390, 450, 510, 560].forEach(x => tree(ctx, x, 520, 14)); box(ctx, 430, 535, 50, 6, "#7b5a3a");
+      box(ctx, 680, 452, 120, 108, "#f4f6f8"); awning(ctx, 680, 452, 120, "#1565c0", "#0d47a1"); sign(ctx, 740, 490, "Pharmacy", "#fff", "#1565c0", 10);
+      box(ctx, 820, 452, 120, 108, "#fbeee0"); awning(ctx, 820, 452, 120, "#8d6e63", "#6d4c41"); sign(ctx, 880, 490, "Bakery", "#fff", "#6d4c41");
+      busStop(ctx, 230, SW_UP + 4, "B63"); stairsDown(ctx, 520, SW_UP + 8, "Bay Ridge–95 St", "#fccc0a", "R");
+    },
+    animate(ctx, t) {   // water shimmer and a ferry
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { const x = (i * 73 + t * 0.02) % W, y = 82 + (i * 13) % 30; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14, y); ctx.stroke(); }
+      const fx = ((t * 0.025) % (W + 120)) - 60; rr(ctx, fx, 92, 46, 10, 4, "#f5f5f5"); box(ctx, fx + 10, 86, 22, 7, "#1f4e79");
+    },
+  },
+
+  "Upper West Side": {
+    color: "#ee352e", subtitle: "Manhattan · brownstones, prewar doormen buildings, the park a block away",
+    station: {x: 430, y: SW_UP, label: "72 St", line: "1", color: "#ee352e"},
+    bus: {x: 120, y: SW_UP, label: "M7"}, crosswalk: 300,
+    homes: [[32, 300], [80, 300], [128, 300], [176, 300], [236, 300], [540, 300], [600, 300], [660, 300], [760, 300], [808, 300], [856, 300], [904, 300]],
+    shops: [[90, 446, "Bagels"], [220, 446, "Books"], [350, 446, "Café"], [480, 446, "Deli"]],
+    park: [760, 500],
+    draw(ctx) {
+      box(ctx, 0, 0, W, 300, "#dfe3ea");
+      // skyline with water towers
+      [[0, 40, 90], [100, 20, 70], [190, 50, 80], [600, 30, 90], [700, 10, 70], [880, 40, 80]].forEach(([x, top, w]) => {
+        box(ctx, x, top, w, 120, "#b9bfc9"); windows(ctx, x + 4, top + 8, w - 8, 100, Math.round(w / 16), 6, "#e9edf2", "#9aa1ac");
+        box(ctx, x + w / 2 - 8, top - 18, 16, 14, "#8b6b4a"); box(ctx, x + w / 2 - 6, top - 4, 2, 6, "#555"); box(ctx, x + w / 2 + 4, top - 4, 2, 6, "#555"); });
+      // brownstones
+      [[10, 5], [740, 4]].forEach(([x0, n]) => { for (let i = 0; i < n; i++) { const x = x0 + i * 48;
+        box(ctx, x, 150, 46, 150, ["#7b4b36", "#8a5a42", "#6f4432"][i % 3]); box(ctx, x, 144, 46, 8, "#4a2c20");
+        windows(ctx, x + 4, 160, 38, 88, 2, 3, "#fff0cc", "#3a241a");
+        box(ctx, x + 16, 268, 14, 32, "#2b1a12"); for (let s = 0; s < 5; s++) box(ctx, x + 10 - s, 286 + s * 3, 26 + s * 2, 3, "#9b8f80");
+        box(ctx, x + 6, 282, 2, 16, "#222"); box(ctx, x + 38, 282, 2, 16, "#222"); } });
+      // prewar doorman building
+      box(ctx, 500, 80, 210, 220, "#d8c8a8"); box(ctx, 500, 72, 210, 10, "#a38f6a");
+      windows(ctx, 508, 92, 194, 160, 8, 8, "#fff4d6", "#8a7655");
+      box(ctx, 585, 262, 40, 38, "#3a2a1a"); rr(ctx, 575, 252, 60, 12, 3, "#1b3a5c"); box(ctx, 580, 262, 2, 38, "#b08d57"); box(ctx, 628, 262, 2, 38, "#b08d57");
+      sign(ctx, 605, 248, "No. 215", "#1b3a5c", "#e8d6a8", 9);
+      // church / theater facade between
+      box(ctx, 270, 120, 200, 180, "#cbbfae"); ctx.fillStyle = "#b3a593"; ctx.beginPath(); ctx.moveTo(270, 120); ctx.lineTo(370, 70); ctx.lineTo(470, 120); ctx.fill();
+      windows(ctx, 285, 140, 170, 100, 5, 2, "#e8f0f8", "#6c6152");
+      street(ctx, "#48484e"); crosswalk(ctx, 300);
+      // center median greenery on the avenue
+      rr(ctx, 560, 368, 380, 12, 5, "#6f9e52"); [600, 680, 760, 840, 910].forEach(x => tree(ctx, x, 370, 8));
+      // lower block: shops + the park
+      box(ctx, 0, 446, W, 114, "#e7e1d6");
+      const sh = [["#2e7d32", "#1b5e20"], ["#5d4037", "#3e2723"], ["#00897b", "#00695c"], ["#c62828", "#8e1c1c"]];
+      this.shops.forEach(([x, , name], i) => { box(ctx, x - 58, 452, 116, 108, "#f8f4ec"); awning(ctx, x - 58, 452, 116, ...sh[i]);
+        sign(ctx, x, 490, name, "#fff", sh[i][1]); windows(ctx, x - 50, 505, 100, 40, 3, 1, "#fffaf0", "#555"); });
+      box(ctx, 580, 452, 380, 108, "#79a95a"); box(ctx, 580, 452, 380, 6, "#9a9180");
+      for (let x = 600; x < W; x += 48) tree(ctx, x, 505 + (x % 3) * 8, 18, "#4f8a3c", "#3b6d2c");
+      ctx.strokeStyle = "#d9cfb8"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(580, 540); ctx.quadraticCurveTo(760, 470, W, 530); ctx.stroke();
+      sign(ctx, 680, 472, "Park entrance", "#fff", "#2f5d1e", 10);
+      busStop(ctx, 120, SW_UP + 4, "M7");
+      // 72 St style kiosk
+      box(ctx, 405, 300, 50, 26, "#3d5a3f"); ctx.fillStyle = "#3d5a3f"; ctx.beginPath(); ctx.moveTo(400, 300); ctx.lineTo(430, 282); ctx.lineTo(460, 300); ctx.fill();
+      sign(ctx, 430, 296, "72 St", "#111", "#fff", 9); bullet(ctx, 470, 288, "1", "#ee352e");
+    },
+    animate(ctx, t) {   // a crosstown bus pulls along now and then
+      const period = 12000, phase = t % period;
+      if (phase < 5000) { const x = -120 + (phase / 5000) * (W + 240); rr(ctx, x, 380, 110, 26, 5, "#f4f4f4"); box(ctx, x, 392, 110, 4, "#1d4f91");
+        for (let w = 0; w < 6; w++) box(ctx, x + 8 + w * 17, 384, 12, 7, "#5a6a7a"); sign(ctx, x + 55, 404, "M72", "#1d4f91", "#fff", 8); }
+    },
+  },
+};
+const HOOD_ORDER = ["Mott Haven", "Jackson Heights", "Bay Ridge", "Upper West Side"];
+
+/* ---------- people ---------- */
+function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h); }
+const SKIN = ["#f1c9a5", "#e0ac7e", "#c68e5f", "#a56c43", "#7d4b2a", "#5a3520"];
+const HAIR = ["#2b1d14", "#4a3020", "#7a5230", "#b9b4ad", "#d8c38f", "#1b1b1b"];
+const SHIRT = ["#e63946", "#457b9d", "#2a9d8f", "#f4a261", "#8338ec", "#ffb703", "#3a5a40", "#ef476f", "#118ab2", "#6d597a"];
+const CARS = ["#7a1f1f", "#2f4f6f", "#d0d0d0", "#2f6f4f", "#444", "#9c6b1f", "#5a3d7a"];
+
+class Person {
+  constructor(data, home, scene) {
+    const h = hash(data.id);
+    Object.assign(this, {data, home: {x: home[0], y: home[1]}, scene, x: home[0], y: home[1] + 4,
+      skin: SKIN[h % 6], hair: HAIR[(h >> 3) % 6], shirt: SHIRT[(h >> 6) % 10], car: CARS[(h >> 9) % 7],
+      speed: data.age >= 70 ? 0.035 : 0.055, queue: [], vehicle: null, hidden: false, waitUntil: 0,
+      bubble: null, flash: null, task: "home", phase: (h % 1000) / 1000});
+    this.parkX = Math.max(30, Math.min(W - 60, home[0] - 10));
+  }
+  week(w) { return this.data.weeks.find(x => x.week === w) || this.data.weeks[this.data.weeks.length - 1] || {}; }
+}
+
+/* routing: along the sidewalks, crossing at the crosswalk */
+function walkTo(p, tx, ty) {
+  const side = y => (y <= SW_UP + 10 ? SW_UP : SW_LOW);
+  const from = side(p.y), to = side(ty), cx = p.scene.crosswalk;
+  const pts = [[p.x, from]];
+  if (from !== to) pts.push([cx, from], [cx, to]);
+  pts.push([tx, to], [tx, ty]);
+  pts.forEach(([x, y]) => p.queue.push({type: "move", x, y}));
+}
+
+function planWeek(p, w, now) {
+  const wk = p.week(w); p.queue = []; p.vehicle = null; p.hidden = false;
+  const st = p.scene.station, bus = p.scene.bus, shops = p.scene.shops;
+  const useBus = hash(p.data.id + "bus") % 3 === 0;
+  const stop = useBus ? bus : st;
+  const trip = (mode, kind) => {
+    const icon = {transit: useBus ? "🚌" : "🚇", car: "🚗", walk_bike: kind === "commute" ? "🚲" : "🛍", taxi: "🚕", other: "⛴"}[mode] || "🚶";
+    p.queue.push({type: "label", text: icon});
+    if (mode === "transit") { walkTo(p, stop.x + (hash(p.data.id) % 20) - 10, stop.y);
+      p.queue.push({type: "hide", ms: 2200 + hash(p.data.id + kind) % 1800}); }
+    else if (mode === "car" || mode === "taxi") {
+      walkTo(p, p.parkX + 18, SW_UP);
+      p.queue.push({type: "vehicle", v: mode}, {type: "move", x: p.parkX, y: LANE_E}, {type: "move", x: W + 60, y: LANE_E, fast: true},
+                   {type: "hide", ms: 1800}, {type: "move", x: W + 60, y: LANE_W}, {type: "move", x: p.parkX, y: LANE_W, fast: true},
+                   {type: "move", x: p.parkX, y: CURB_Y}, {type: "vehicle", v: null}, {type: "move", x: p.parkX + 18, y: SW_UP});
+    } else if (mode === "walk_bike" && kind === "commute") {
+      walkTo(p, p.x, SW_UP);
+      p.queue.push({type: "vehicle", v: "bike"}, {type: "move", x: -40, y: LANE_E + 6, fast: true}, {type: "hide", ms: 1600},
+                   {type: "move", x: p.home.x, y: LANE_E + 6, fast: true}, {type: "vehicle", v: null});
+    } else if (mode === "walk_bike") {
+      const s = shops[hash(p.data.id + kind + Math.random()) % shops.length];
+      walkTo(p, s[0] + (hash(p.data.id) % 30) - 15, s[1] + 4); p.queue.push({type: "hide", ms: 1200});
+    } else { walkTo(p, W + 30, SW_UP); p.queue.push({type: "hide", ms: 1500}); }
+    walkTo(p, p.home.x, p.home.y + 4); p.queue.push({type: "label", text: null}, {type: "wait", ms: 600 + hash(p.data.id + kind) % 1500});
+  };
+  // stagger starts so the street isn't a stampede
+  p.queue.push({type: "wait", ms: 300 + (hash(p.data.id + w) % 3500)});
+  if (wk.commute_mode) trip(wk.commute_mode, "commute");
+  for (let i = 0; i < (wk.errand_trips || 0); i++) trip(wk.errand_mode, "errand" + i);
+  if (!wk.commute_mode && !(wk.errand_trips > 0)) {          // stays local: stoop, then the park
+    walkTo(p, p.scene.park[0] + (hash(p.data.id) % 60) - 30, p.scene.park[1] - 20); p.queue.push({type: "wait", ms: 3000});
+    walkTo(p, p.home.x, p.home.y + 4);
+  }
+  // say something to the neighbors once this week
+  if (wk.message) p.bubbleAt = now + 1500 + hash(p.data.id + "msg" + w) % (WEEK_MS - 6000);
+  // opinion just moved?
+  const prev = w > 1 ? p.week(w - 1).opinion : null;
+  if (prev != null && wk.opinion != null && wk.opinion !== prev) p.flash = {up: wk.opinion > prev, until: now + 3500};
+}
+
+function stepPerson(p, dt, now) {
+  if (p.bubbleAt && now >= p.bubbleAt) {
+    // at most two people talking at once, so the street stays readable
+    const talking = Town.people.filter(o => o.bubble && now < o.bubble.until).length;
+    if (talking >= 2) p.bubbleAt = now + 1200 + hash(p.data.id) % 1500;
+    else { p.bubble = {text: p.week(Town.week).message, until: now + 4200}; p.bubbleAt = null; }
+  }
+  if (p.waitUntil > now) return;
+  const a = p.queue[0]; if (!a) return;
+  if (a.type === "wait") { p.waitUntil = now + a.ms; p.queue.shift(); return; }
+  if (a.type === "hide") { p.hidden = true; p.waitUntil = now + a.ms; p.queue.shift(); p._unhide = true; return; }
+  if (p._unhide) { p.hidden = false; p._unhide = false; }
+  if (a.type === "label") { p.task = a.text; p.queue.shift(); return; }
+  if (a.type === "vehicle") { p.vehicle = a.v; p.queue.shift(); return; }
+  if (a.type === "move") {
+    const sp = (a.fast || p.vehicle ? 0.22 : p.speed) * dt, dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
+    if (d <= sp) { p.x = a.x; p.y = a.y; p.queue.shift(); } else { p.x += dx / d * sp; p.y += dy / d * sp; p.dir = Math.sign(dx) || p.dir; }
+    p.moving = true;
+  }
+}
+
+function drawPerson(ctx, p, now, selected) {
+  if (p.hidden) return;
+  const x = p.x, y = p.y, bob = p.moving && !p.vehicle ? Math.sin(now / 90 + p.phase * 6) * 1.2 : 0;
+  if (p.vehicle === "car" || p.vehicle === "taxi") {
+    const c = p.vehicle === "taxi" ? "#f7c600" : p.car;
+    rr(ctx, x - 20, y - 8, 40, 16, 4, c); rr(ctx, x - 11, y - 6, 22, 12, 3, "#a9c7de"); box(ctx, x - 18, y + 7, 7, 3, "#111"); box(ctx, x + 11, y + 7, 7, 3, "#111");
+    if (selected) { ctx.strokeStyle = "#0039a6"; ctx.lineWidth = 2; ctx.strokeRect(x - 23, y - 11, 46, 22); }
+    return;
+  }
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 2.5, 0, 0, 7); ctx.fill();
+  if (p.vehicle === "bike") { ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; [-6, 6].forEach(o => { ctx.beginPath(); ctx.arc(x + o, y - 3, 4, 0, 7); ctx.stroke(); }); }
+  const top = y - 22 + bob - (p.vehicle === "bike" ? 4 : 0);
+  if (p.data.age >= 70) { box(ctx, x + 5, top + 10, 1.5, 12, "#6b4a2b"); }               // a cane
+  box(ctx, x - 3, top + 15, 2.5, 7, "#333"); box(ctx, x + 0.5, top + 15, 2.5, 7, "#333");  // legs
+  rr(ctx, x - 5, top + 6, 10, 10, 3, p.shirt);                                         // body
+  ctx.fillStyle = p.skin; ctx.beginPath(); ctx.arc(x, top + 2, 4.5, 0, 7); ctx.fill(); // head
+  ctx.fillStyle = p.hair; ctx.beginPath(); ctx.arc(x, top + 0.5, 4.6, Math.PI, 0); ctx.fill();
+  // mood dot from this week's opinion
+  const op = p.week(Town.week).opinion;
+  ctx.fillStyle = MOOD[String(op)] || "#bdbdbd"; ctx.beginPath(); ctx.arc(x, top - 8, 3.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.stroke();
+  if (p.flash && now < p.flash.until) { ctx.font = "bold 11px ui-sans-serif"; ctx.fillStyle = p.flash.up ? "#15803d" : "#c0392b";
+    ctx.fillText(p.flash.up ? "▲" : "▼", x + 6, top - 5 - (p.flash.until - now) / 400); }
+  if (p.task && p.moving) { ctx.font = "11px sans-serif"; ctx.fillText(p.task, x - 18, top + 4); }
+  if (selected) { ctx.strokeStyle = "#0039a6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, 11, 4.5, 0, 0, 7); ctx.stroke(); }
+}
+
+function drawBubble(ctx, p, now) {
+  if (p.hidden || !p.bubble || now > p.bubble.until) return;
+  let t = p.bubble.text || ""; if (t.length > 70) t = t.slice(0, 67) + "…";
+  ctx.font = "11px ui-sans-serif, system-ui";
+  const words = t.split(" "), lines = [""]; words.forEach(wd => { const L = lines[lines.length - 1];
+    if (ctx.measureText(L + " " + wd).width > 150) lines.push(wd); else lines[lines.length - 1] = (L ? L + " " : "") + wd; });
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 12, h = lines.length * 13 + 8;
+  const bx = Math.min(W - w - 4, Math.max(4, p.x - w / 2)), by = p.y - 40 - h;
+  rr(ctx, bx, by, w, h, 6, "rgba(255,255,255,.96)"); ctx.strokeStyle = "#999"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.96)"; ctx.beginPath(); ctx.moveTo(p.x - 4, by + h); ctx.lineTo(p.x, by + h + 6); ctx.lineTo(p.x + 4, by + h); ctx.fill();
+  ctx.fillStyle = "#222"; lines.forEach((l, i) => ctx.fillText(l, bx + 6, by + 15 + i * 13));
+}
+
+/* ---------- the town controller ---------- */
+const Town = {
+  data: null, hood: "Mott Haven", people: [], week: 1, weekStart: 0, playing: true, selected: null,
+  bg: {}, ctx: $("town").getContext("2d"), now: 0, chat: [],
+
+  load(timeline) {
+    this.data = timeline; this.week = 1; this.selected = null; this.playing = true;
+    $("weekSlider").max = timeline.total_weeks; $("weekSlider").value = 1;
+    $("hoods").innerHTML = HOOD_ORDER.map(h => `<button class="hood ${h === this.hood ? "on" : ""}" data-h="${h}"
+      style="--hood:${SCENES[h].color}">${h}</button>`).join("");
+    $("hoods").querySelectorAll(".hood").forEach(b => b.onclick = () => this.setHood(b.dataset.h));
+    this.setHood(this.hood);
+  },
+
+  setHood(h) {
+    this.hood = h; this.selected = null;
+    document.querySelectorAll(".hood").forEach(b => b.classList.toggle("on", b.dataset.h === h));
+    const scene = SCENES[h];
+    if (!this.bg[h]) { const c = document.createElement("canvas"); c.width = W; c.height = H; scene.draw(c.getContext("2d")); this.bg[h] = c; }
+    const residents = this.data.residents.filter(r => r.neighborhood === h);
+    this.people = residents.map((r, i) => new Person(r, scene.homes[i % scene.homes.length], scene));
+    this.startWeek(this.week);
+    this.renderPanel();
+  },
+
+  startWeek(w) {
+    this.week = w; this.weekStart = this.now; $("weekSlider").value = w;
+    this.people.forEach(p => planWeek(p, w, this.now));
+    const f = this.data.fares[w - 1], changed = w > 1 && this.data.fares[w - 2] !== f;
+    $("weekLabel").innerHTML = `Week ${w} of ${this.data.total_weeks} · <b>${fareText(f)}</b>${changed ? " · <b style='color:#c2410c'>new fare this week</b>" : ""}`;
+    this.banner = changed ? {text: `Fare is now ${fareText(f)}`, until: this.now + 4000} : null;
+    if (!this.selected) this.renderPanel();
+  },
+
+  tick(dt) {
+    if (!this.data) return;
+    if (this.playing) {
+      this.now += dt;
+      if (this.now - this.weekStart > WEEK_MS) {
+        if (this.week < this.data.total_weeks) this.startWeek(this.week + 1);
+        else { this.playing = false; $("play").textContent = "↻ Replay"; this.renderPanel(); }
+      }
+      this.people.forEach(p => { p.moving = false; if (p !== this.selected) stepPerson(p, dt, this.now); });
+    }
+    this.draw();
+  },
+
+  draw() {
+    const ctx = this.ctx, scene = SCENES[this.hood], now = this.now;
+    ctx.drawImage(this.bg[this.hood], 0, 0);
+    scene.animate(ctx, now);
+    // fare board at the station
+    const st = scene.station, f = this.data.fares[this.week - 1];
+    sign(ctx, st.x + 62, st.y - 14, f === 0 ? "FREE" : `$${f.toFixed(2)}`, "#111", "#ffd34d", 12);
+    // dusk tint as the week goes on
+    const prog = Math.min(1, (now - this.weekStart) / WEEK_MS);
+    ctx.fillStyle = `rgba(30,40,90,${0.18 * Math.max(0, prog - 0.7) / 0.3})`; ctx.fillRect(0, 0, W, H);
+    const sorted = [...this.people].sort((a, b) => a.y - b.y);
+    sorted.forEach(p => drawPerson(ctx, p, now, p === this.selected));
+    sorted.forEach(p => drawBubble(ctx, p, now));
+    // header plate
+    ctx.font = "11px ui-sans-serif, system-ui"; const pw = Math.min(W - 200, ctx.measureText(scene.subtitle).width + 28);
+    rr(ctx, 12, 12, pw, 50, 10, "rgba(255,255,255,.92)");
+    ctx.fillStyle = scene.color; ctx.fillRect(12, 12, 6, 50);
+    ctx.fillStyle = "#111"; ctx.font = "bold 16px ui-sans-serif, system-ui"; ctx.fillText(this.hood, 26, 33);
+    ctx.fillStyle = "#555"; ctx.font = "11px ui-sans-serif, system-ui"; ctx.fillText(scene.subtitle, 26, 51);
+    rr(ctx, W - 170, 12, 158, 30, 8, "rgba(17,17,17,.85)");
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px ui-sans-serif"; ctx.fillText(`Week ${this.week}`, W - 160, 32);
+    ctx.fillStyle = "#ffd34d"; ctx.fillText(fareText(f), W - 100, 32);
+    if (this.banner && now < this.banner.until) {
+      rr(ctx, W / 2 - 150, 80, 300, 40, 10, "rgba(194,65,12,.95)"); ctx.fillStyle = "#fff"; ctx.font = "bold 16px ui-sans-serif";
+      ctx.textAlign = "center"; ctx.fillText(this.banner.text, W / 2, 106); ctx.textAlign = "left";
+    }
+    if (!this.selected) { ctx.fillStyle = "rgba(255,255,255,.85)"; rr(ctx, 12, H - 34, 250, 22, 6, "rgba(255,255,255,.85)");
+      ctx.fillStyle = "#333"; ctx.font = "12px ui-sans-serif"; ctx.fillText("Click anyone to stop them and ask about fares", 20, H - 19); }
+  },
+
+  hit(mx, my) {
+    let best = null, bd = 18;
+    this.people.forEach(p => { if (p.hidden) return; const d = Math.hypot(p.x - mx, (p.y - 12) - my); if (d < bd) { bd = d; best = p; } });
+    return best;
+  },
+
+  select(p) {
+    this.selected = p; this.chat = [];
+    if (p) { p.queue.unshift({type: "wait", ms: 0}); p.bubble = null; }
+    this.renderPanel();
+    if (p) setTimeout(() => $("iq") && $("iq").focus(), 50);
+  },
+
+  renderPanel() {
+    if (!this.data) { $("panel").innerHTML = `<p class="muted">Loading…</p>`; return; }
+    const p = this.selected;
+    if (!p) {
+      const wk = this.people.map(x => x.week(this.week));
+      const riders = wk.filter(w => w.transit_trips > 0).length;
+      const ops = wk.map(w => w.opinion).filter(o => o != null);
+      const avg = ops.length ? (ops.reduce((a, b) => a + b, 0) / ops.length).toFixed(2) : "–";
+      const share = wk.map(w => w.share_of_income_pct || 0); const med = share.sort((a, b) => a - b)[share.length >> 1];
+      $("panel").innerHTML = `<h3>${esc(this.hood)}</h3><div class="who">${esc(SCENES[this.hood].subtitle)}</div>
+        <div class="kv"><span>Riding transit this week</span><b>${riders} of ${wk.length}</b>
+          <span>Average opinion of fares</span><b>${avg}</b>
+          <span>Median share of income on getting around</span><b>${med ?? "–"}%</b></div>
+        <div class="now">Each person here is one real Census record from ${esc(this.hood)}, played by an AI agent.
+          Everything they do on screen is what they decided that week: who rides the subway, who drives, who skips errands.
+          <br><br><b>Click anyone</b> to stop them and ask how the fares are treating them.</div>`;
+      return;
+    }
+    const d = p.data, wk = p.week(this.week);
+    const ops = d.weeks.map(w => w.opinion ?? 0), n = ops.length;
+    const pts = ops.map((o, i) => `${10 + i * (280 / Math.max(1, n - 1))},${27 - o * 11}`).join(" ");
+    const changeAt = this.data.weeks_before;
+    const spark = `<svg class="spark" viewBox="0 0 300 54"><line x1="0" x2="300" y1="27" y2="27" stroke="#ddd"/>
+      <line x1="${10 + (changeAt - 0.5) * (280 / Math.max(1, n - 1))}" x2="${10 + (changeAt - 0.5) * (280 / Math.max(1, n - 1))}" y1="2" y2="52" stroke="#c2410c" stroke-dasharray="3 3"/>
+      <polyline points="${pts}" fill="none" stroke="#0039a6" stroke-width="2"/>
+      ${ops.map((o, i) => `<circle cx="${10 + i * (280 / Math.max(1, n - 1))}" cy="${27 - o * 11}" r="${i + 1 === this.week ? 4.5 : 3}" fill="${MOOD[String(o)]}" stroke="#333" stroke-width=".6"/>`).join("")}
+      <text x="2" y="10" font-size="9" fill="#888">in favor</text><text x="2" y="52" font-size="9" fill="#888">against</text></svg>`;
+    const modes = {transit: "subway/bus", car: "car", walk_bike: "walking/biking", taxi: "taxi", other: "other"};
+    $("panel").innerHTML = `<h3>${d.age}-year-old ${esc(d.sex)}</h3>
+      <div class="who">${esc(d.neighborhood)} · ${esc(d.employment)}${d.commute_minutes ? ` · ${d.commute_minutes}-min commute` : ""}<br>
+        household of ${d.household_size} · ${money(d.household_income)}/yr · ${d.vehicles ? d.vehicles + " car" + (d.vehicles > 1 ? "s" : "") : "no car"}</div>
+      <div class="now"><b>Week ${this.week}</b> (${fareText(this.data.fares[this.week - 1])}):
+        ${wk.commute_mode ? `commutes by ${modes[wk.commute_mode]}, ` : ""}${wk.errand_trips} errand trip${wk.errand_trips === 1 ? "" : "s"} by ${modes[wk.errand_mode] || "–"},
+        spends ${money(wk.total_cost)} (${wk.share_of_income_pct}% of income).<br>
+        <span class="quote">“${esc(wk.reason)}”</span>
+        ${wk.message ? `<br><br>Told neighbors: <span class="quote">“${esc(wk.message)}”</span>` : ""}</div>
+      <div class="label">Opinion of fares, week by week (dashed line = fare change)</div>${spark}
+      <div id="ilog"><p class="muted">Ask ${d.sex === "female" ? "her" : "him"} anything: they answer from what they lived through in this run.</p></div>
+      <div class="row"><input id="iq" placeholder="How are the fares treating you?"><button id="iask">Ask</button></div>
+      <div class="row"><button class="ghost" id="resume">Let ${d.sex === "female" ? "her" : "him"} go ▸</button></div>`;
+    $("iask").onclick = () => this.ask(); $("iq").onkeydown = e => e.key === "Enter" && this.ask();
+    $("resume").onclick = () => this.select(null);
+  },
+
+  async ask() {
+    const p = this.selected, m = $("iq").value.trim(); if (!p || !m) return;
+    $("iq").value = ""; $("iask").disabled = true;
+    if (!this.chat.length) $("ilog").innerHTML = "";
+    $("ilog").insertAdjacentHTML("beforeend", `<p class="msg user">${esc(m)}</p><p class="msg muted" id="ithinking">…</p>`);
+    p.bubble = {text: "…", until: this.now + 1e9};
+    try {
+      const out = await api(`/api/simulations/${jobId}/interview`, {resident_id: p.data.id, message: m, history: this.chat});
+      $("ithinking").outerHTML = `<p class="msg">${esc(out.reply)}</p>`;
+      this.chat.push({role: "user", content: m}, {role: "assistant", content: out.reply});
+      p.bubble = {text: out.reply, until: this.now + 1e9};
+    } catch (e) { $("ithinking").textContent = "Error: " + e.message; $("ithinking").removeAttribute("id"); p.bubble = null; }
+    $("ilog").scrollTop = 1e9; if ($("iask")) $("iask").disabled = false;
+  },
+};
+
+/* canvas input */
+function canvasPoint(e) { const r = $("town").getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+$("town").addEventListener("mousemove", e => { const [x, y] = canvasPoint(e); $("town").style.cursor = Town.hit(x, y) ? "pointer" : "default"; });
+$("town").addEventListener("click", e => { const [x, y] = canvasPoint(e); const p = Town.hit(x, y); if (p) Town.select(p); });
+$("play").onclick = () => {
+  if (!Town.data) return;
+  if (!Town.playing && Town.week >= Town.data.total_weeks && Town.now - Town.weekStart > WEEK_MS) { Town.startWeek(1); }
+  Town.playing = !Town.playing; $("play").textContent = Town.playing ? "❚❚ Pause" : "▶ Play";
+};
+$("weekSlider").oninput = e => { if (Town.data) { Town.startWeek(+e.target.value); if (Town.selected) Town.renderPanel(); } };
+
+let last = performance.now();
+(function loop(t) { Town.tick(Math.min(50, t - last)); last = t; requestAnimationFrame(loop); })(last);
 
 load("demo");
 </script>

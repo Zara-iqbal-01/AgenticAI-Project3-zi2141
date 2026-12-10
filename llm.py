@@ -13,6 +13,8 @@ os.environ.setdefault("VERTEXAI_PROJECT", PROJECT)
 
 import litellm  # noqa: E402  (import after the env vars are set)
 
+litellm.suppress_debug_info = True  # retries are handled below; don't print a banner for each one
+
 MODEL_SMART = os.environ.get("MODEL_SMART", "vertex_ai/gemini-3.5-flash")       # analyst, interviews
 MODEL_FAST = os.environ.get("MODEL_FAST", "vertex_ai/gemini-3.5-flash-lite")   # the 48 residents
 LOCATION = "global"

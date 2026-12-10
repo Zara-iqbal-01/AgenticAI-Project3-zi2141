@@ -11,7 +11,7 @@ import duckdb
 import pandas as pd
 
 from llm import MODEL_SMART, complete, usage_of
-from world import SCENARIOS
+from world import get_scenario
 
 MAX_ROUNDS = 8
 MAX_ROWS = 100
@@ -64,7 +64,7 @@ BLOCKED = re.compile(r"\b(insert|update|delete|drop|create|alter|attach|detach|c
 
 def build_database(record: dict) -> duckdb.DuckDBPyConnection:
     """Load one simulation run into an in-memory database. No files, no network."""
-    scenario = SCENARIOS[record["scenario"]]
+    scenario = get_scenario(record["scenario"])
     residents = pd.DataFrame([{
         "id": r["id"], **{k: r["profile"].get(k) for k in
                           ("neighborhood", "age", "sex", "employment", "commute_minutes",
@@ -106,7 +106,7 @@ def to_json_rows(df: pd.DataFrame) -> list[dict]:
 
 
 def system_prompt(record: dict) -> str:
-    s = SCENARIOS[record["scenario"]]
+    s = get_scenario(record["scenario"])
     return f"""You are the analyst for a simulation of New York City residents living through a
 transit fare change: {s.name}. Weeks 1-{s.weeks_before} at {s.before.name} (${s.before.base_fare:.2f} a
 ride, ${s.before.weekly_cap:.0f} weekly cap); weeks {s.weeks_before + 1}-{s.total_weeks} at {s.after.name}

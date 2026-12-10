@@ -4,7 +4,7 @@ reflection), and nothing else.
 """
 from llm import MODEL_SMART, complete, usage_of
 from residents import persona
-from world import SCENARIOS, Resident
+from world import Resident, get_scenario
 
 
 def resident_record(record: dict, resident_id: str) -> tuple[dict, list[dict]]:
@@ -40,7 +40,7 @@ def memory_text(res: dict, log: list[dict]) -> str:
 def system_prompt(record: dict, resident_id: str) -> str:
     res, log = resident_record(record, resident_id)
     r = Resident(profile=res["profile"], commute_mode=None, errand_mode="transit")
-    s = SCENARIOS[record["scenario"]]
+    s = get_scenario(record["scenario"])
     return f"""{persona(r)}
 
 You just lived through {s.weeks_before + s.weeks_after} weeks in a simulation of a New York City

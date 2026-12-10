@@ -13,13 +13,23 @@ import pandas as pd
 import random
 
 from residents import REFLECT_EVERY, decide, reflect, remember
-from world import SCENARIOS, Resident, apply_choice, load_population
+from world import Resident, apply_choice, get_scenario, load_population
 
 RUNS = Path("runs")
 MAX_PARALLEL = 12
 NEIGHBORS_PER_RESIDENT = 2   # who hears your message next week (same neighborhood, fixed per run)
 MAX_INBOX = 2
 FARE_ELASTICITY = -0.3  # commonly cited rule of thumb for transit; real riders barely react to small hikes
+
+
+def yardstick_change_pct(before_fare: float, after_fare: float) -> float | None:
+    """Ridership change a constant fare elasticity predicts: (after/before) ** elasticity - 1.
+
+    Better than elasticity x %change for big moves. Undefined for a free fare (a price of 0
+    is outside what an elasticity can say), so it returns None there."""
+    if before_fare <= 0 or after_fare <= 0:
+        return None
+    return round(100 * ((after_fare / before_fare) ** FARE_ELASTICITY - 1), 1)
 
 
 def neighbor_graph(residents: list[Resident], seed: int = 7) -> dict[str, list[Resident]]:
@@ -32,7 +42,8 @@ def neighbor_graph(residents: list[Resident], seed: int = 7) -> dict[str, list[R
 
 
 def run(scenario_key: str = "jan-2026-hike", on_progress=None, save: bool = True) -> dict:
-    scenario = SCENARIOS[scenario_key]
+    """scenario_key: a preset from world.SCENARIOS, or 'custom-<fare>' (e.g. 'custom-4.25')."""
+    scenario = get_scenario(scenario_key)
     residents = load_population()
     graph = neighbor_graph(residents)
     outcomes, decisions, reflections, t0 = [], [], [], time.time()
@@ -72,8 +83,9 @@ def run(scenario_key: str = "jan-2026-hike", on_progress=None, save: bool = True
             on_progress(week, scenario.total_weeks)
         print(f"week {week} ({policy.name}) done, {time.time() - t0:.0f}s")
 
+    from residents import SHOW_COSTS
     record = {
-        "scenario": scenario_key, "outcomes": outcomes, "decisions": decisions,
+        "scenario": scenario_key, "variant": "show-costs" if SHOW_COSTS else "baseline", "outcomes": outcomes, "decisions": decisions,
         "reflections": reflections,
         "residents": [{"id": r.id, "profile": r.profile, "notes": r.notes, "reflection": r.reflection,
                        "neighbors": [n.id for n in graph[r.id]]} for r in residents],
@@ -81,7 +93,7 @@ def run(scenario_key: str = "jan-2026-hike", on_progress=None, save: bool = True
     }
     if save:
         RUNS.mkdir(exist_ok=True)
-        path = RUNS / f"{scenario_key}-{time.strftime('%Y%m%d-%H%M%S')}-{random.randint(0, 999):03d}.json"
+        path = RUNS / f"{scenario_key}{'-show-costs' if SHOW_COSTS else ''}-{time.strftime('%Y%m%d-%H%M%S')}-{random.randint(0, 999):03d}.json"
         path.write_text(json.dumps(record, indent=2))
         print(f"\nSaved {path}")
     return record
@@ -89,7 +101,7 @@ def run(scenario_key: str = "jan-2026-hike", on_progress=None, save: bool = True
 
 def summarize(record: dict) -> dict:
     """The numbers that matter from one run, as plain JSON-friendly data."""
-    scenario = SCENARIOS[record["scenario"]]
+    scenario = get_scenario(record["scenario"])
     period = lambda w: "before" if w <= scenario.weeks_before else "after"
     out = pd.DataFrame(record["outcomes"])
     dec = pd.DataFrame(record["decisions"])
@@ -122,8 +134,8 @@ def summarize(record: dict) -> dict:
                    "change_pct": round(100 * (row["after"] / row["before"] - 1), 1) if row["before"] else None}
                   for nb, row in per_week.iterrows()],
         "total_change_pct": round(100 * (per_week["after"].sum() / per_week["before"].sum() - 1), 1),
-        "yardstick_change_pct": round(100 * FARE_ELASTICITY * fare_change, 1),
-        "fare_change_pct": round(100 * fare_change, 1),
+        "yardstick_change_pct": yardstick_change_pct(scenario.before.base_fare, scenario.after.base_fare),
+        "fare_change_pct": round(100 * fare_change, 1) if scenario.before.base_fare else None,
         "opinion": [{"neighborhood": nb, "before": round(float(row["before"]), 2),
                      "after": round(float(row["after"]), 2)} for nb, row in opinion.iterrows()],
         "calls": len(dec),
@@ -144,8 +156,9 @@ def report(record: dict):
     pd.set_option("display.width", 200)
     print("\nTransit trips per week:")
     print(pd.DataFrame(s["trips"]).to_string(index=False))
-    print(f"\nAll neighborhoods: {s['total_change_pct']:+}%   |   yardstick (elasticity {FARE_ELASTICITY} "
-          f"x {s['fare_change_pct']}% fare rise): {s['yardstick_change_pct']:+}%   |   habit-only: 0.0%")
+    y = s["yardstick_change_pct"]
+    print(f"\nAll neighborhoods: {s['total_change_pct']:+}%   |   yardstick (elasticity {FARE_ELASTICITY}, "
+          f"fare {s['fare_change_pct']:+}%): {'n/a for a free fare' if y is None else f'{y:+}%'}   |   habit-only: 0.0%")
     print("\nAverage opinion of fares (-2 against .. +2 in favor):")
     print(pd.DataFrame(s["opinion"]).to_string(index=False))
     t = s["tokens"]
@@ -158,4 +171,5 @@ def report(record: dict):
 
 
 if __name__ == "__main__":
-    report(run())
+    import sys
+    report(run(sys.argv[1] if len(sys.argv) > 1 else "jan-2026-hike"))
