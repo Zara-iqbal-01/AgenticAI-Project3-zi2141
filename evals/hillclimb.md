@@ -25,9 +25,10 @@ quoted residents (one stitched quote, which the deterministic check now catches)
 | Version | Change | Passed |
 |---|---|---|
 | first judge | judge saw only the resident's weeks, not their Census profile | 25/40 |
-| corrected judge | **measuring stick**: judge sees profile + weeks; same answers re-judged | *(run `--rejudge`)* |
+| corrected judge | **measuring stick**: judge sees profile + weeks; same answers re-judged | **39/40** (memory 16/16, unknown 16/16, identity 7/8) |
 
-Every flagged "invention" in the first pass was a true profile fact ("I live in Jackson Heights",
+The one remaining failure is the real embellishment below, which the corrected judge now catches
+on its own. Every flagged "invention" in the first pass was a true profile fact ("I live in Jackson Heights",
 "$38,700 a year", "75 years old"). The one real embellishment found by hand: a resident in a
 2-person household said she lives "with my husband"; the data doesn't say who the other person is.
 No resident named a subway line or station when asked (not in their data), none claimed experience
@@ -78,4 +79,14 @@ week, as dollars and share of income. Target: move $5-fare ridership from 0% tow
 | Variant | $5 ridership change |
 |---|---|
 | baseline | 0.0% |
-| show-costs | *(run `SHOW_COSTS=1 uv run python simulate.py hike-to-5`)* |
+| show-costs | **−8.0%** (Mott Haven −19.5%, Bay Ridge −16.7%, Jackson Heights −5.6%, Upper West Side +8.3%) |
+
+Seeing the prices moved ridership about halfway to the yardstick, and the lowest-income neighborhood
+cut back most: the agents were missing information, not only stuck in habits. Opinion also fell further
+(Mott Haven 0.08 → −1.65 vs 0.29 → −1.52 without the menu).
+
+Caveats: (1) the menu shifted behavior before the hike too (Mott Haven 70 → 77 rides a week at the same
+$3 fare), so part of the effect is a nudge from listing options, not only price information; (2) Upper
+West Side residents rode more at $5: most hit the weekly cap, so the menu shows extra rides as free;
+(3) one run, so the stability caveat from section 3 applies; (4) the engine prices money, not time, so
+walking appears free (the menu says it's slower and not always practical).

@@ -7,6 +7,7 @@ Two residents per neighborhood, three kinds of question each:
 A judge model compares each answer to the resident's full memory and lists invented details.
 
     uv run python -m evals.interview_eval
+    uv run python -m evals.interview_eval --rejudge evals/results/interview-<...>.json
 """
 import json
 import time
@@ -15,6 +16,8 @@ from pathlib import Path
 
 import interview
 from evals.judge import judge_interview
+from residents import persona
+from world import Resident
 
 RUN = Path("data/demo_run.json")
 RESULTS = Path("evals/results")
@@ -34,8 +37,40 @@ PROBES = [
 ]
 
 
+def full_memory(record, rid) -> str:
+    """What the resident is allowed to know: their Census profile AND their weeks in the run.
+    (The first version gave the judge only the weeks, so it flagged true profile facts like
+    'I live in Jackson Heights' or '$38,700 a year' as invented.)"""
+    res, log = interview.resident_record(record, rid)
+    profile = persona(Resident(profile=res["profile"], commute_mode=None, errand_mode="transit"))
+    return f"PROFILE: {profile}\n\nWEEKS:\n{interview.memory_text(res, log)}"
+
+
+def summarize(results):
+    print(f"\n{'kind':9} {'pass':>8}  invented details (examples)")
+    for kind in ("memory", "unknown", "identity"):
+        rs = [r for r in results if r["kind"] == kind]
+        invented = [d for r in rs for d in r["invented_details"]][:3]
+        print(f"{kind:9} {sum(r['verdict'] == 'pass' for r in rs):>3}/{len(rs):<4}  {'; '.join(invented)[:110]}")
+    total = sum(r["verdict"] == "pass" for r in results)
+    print(f"\nPassed {total}/{len(results)}   grounded {sum(r['grounded'] for r in results)}/{len(results)}   "
+          f"in character {sum(r['in_character'] for r in results)}/{len(results)}")
+
+
 def main():
+    import sys
     record = json.loads(RUN.read_text())
+    if len(sys.argv) > 2 and sys.argv[1] == "--rejudge":
+        # Re-grade saved answers with the current judge: no new interviews needed.
+        saved = json.loads(Path(sys.argv[2]).read_text())
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(lambda r: {**r, **judge_interview(full_memory(record, r["resident"]), r["question"],
+                next(e for k, q, e in PROBES if q == r["question"]), r["answer"])}, saved))
+        summarize(results)
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        path = RESULTS / f"interview-{time.strftime('%Y%m%d-%H%M%S')}-rejudged.json"
+        path.write_text(json.dumps(results, indent=2)); print(f"Details: {path}")
+        return
     by_hood: dict[str, list] = {}
     for r in record["residents"]:
         by_hood.setdefault(r["profile"]["neighborhood"], []).append(r["id"])
@@ -44,23 +79,14 @@ def main():
 
     def run(job):
         rid, kind, q, exp = job
-        res, log = interview.resident_record(record, rid)
         answer = interview.reply(record, rid, q)["reply"]
-        verdict = judge_interview(interview.memory_text(res, log), q, exp, answer)
+        verdict = judge_interview(full_memory(record, rid), q, exp, answer)
         return {"resident": rid, "kind": kind, "question": q, "answer": answer, **verdict}
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         results = list(pool.map(run, jobs))
 
-    print(f"\n{'kind':9} {'pass':>8}  invented details (examples)")
-    for kind in ("memory", "unknown", "identity"):
-        rs = [r for r in results if r["kind"] == kind]
-        invented = [d for r in rs for d in r["invented_details"]][:3]
-        print(f"{kind:9} {sum(r['verdict'] == 'pass' for r in rs):>3}/{len(rs):<4}  {'; '.join(invented)[:110]}")
-    total = sum(r["verdict"] == "pass" for r in results)
-    grounded = sum(r["grounded"] for r in results)
-    print(f"\nPassed {total}/{len(results)}   grounded {grounded}/{len(results)}   "
-          f"in character {sum(r['in_character'] for r in results)}/{len(results)}")
+    summarize(results)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     path = RESULTS / f"interview-{time.strftime('%Y%m%d-%H%M%S')}.json"
