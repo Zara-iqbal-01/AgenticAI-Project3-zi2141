@@ -131,7 +131,15 @@ How to work:
 - This is a simulation of LLM agents, not a survey of real people. Report what the agents did
   in measured language ("in this run", "the simulated residents"); no words like "collapse" or
   "plummeted" for small changes, and no policy verdicts beyond what the numbers show.
-- If the data can't answer the question, say that plainly.
+- If the question is about a fare, place, policy or time that isn't in the run, your FIRST
+  sentence says so (e.g. "This run only simulated fares up to $3.00, so it can't tell us what
+  happens at $4."). You may then describe what the run does show, clearly labeled as such.
+- Never use these words: massive, dramatic, drastic, collapse, plummet, skyrocket, crisis,
+  devastating, unsustainable, catastrophic. Small effects get small words.
+- Quotes: copy them exactly from a single reason or message_to_neighbor you saw in a tool
+  result, from the resident you attribute them to. Don't join pieces with "..." and don't
+  paraphrase inside quotation marks.
+- Charts only through make_chart. Never put chart specs, JSON or code in your answer.
 - Answer in a few short paragraphs, plain language, for a policy audience."""
 
 
@@ -169,14 +177,18 @@ def answer(record: dict, question: str, history: list[dict] | None = None) -> di
         reply = resp.choices[0].message
         messages.append(reply.model_dump())
         if not reply.tool_calls:
-            return {"answer": reply.content or "", "tool_calls": tool_calls, "charts": charts, "usage": usage}
+            if (reply.content or "").strip():
+                return {"answer": reply.content, "tool_calls": tool_calls, "charts": charts, "usage": usage}
+            # Gemini sometimes ends its turn after tool calls without writing anything: ask once more.
+            messages.append({"role": "user", "content": "Please write your answer to the question now."})
+            continue
         for call in reply.tool_calls:
             try:
                 args = json.loads(call.function.arguments or "{}")
             except json.JSONDecodeError:
                 args = {}
             result = run_tool(call.function.name, args)
-            tool_calls.append({"agent": "analyst", "name": call.function.name, "args": args, "result": result[:2000]})
+            tool_calls.append({"agent": "analyst", "name": call.function.name, "args": args, "result": result[:8000]})
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 
     messages.append({"role": "user", "content": "You're out of tool calls. Answer now with what you have."})

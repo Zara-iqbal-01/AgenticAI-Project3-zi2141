@@ -81,7 +81,7 @@ def run(scenario_key: str = "jan-2026-hike", on_progress=None, save: bool = True
     }
     if save:
         RUNS.mkdir(exist_ok=True)
-        path = RUNS / f"{scenario_key}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+        path = RUNS / f"{scenario_key}-{time.strftime('%Y%m%d-%H%M%S')}-{random.randint(0, 999):03d}.json"
         path.write_text(json.dumps(record, indent=2))
         print(f"\nSaved {path}")
     return record
