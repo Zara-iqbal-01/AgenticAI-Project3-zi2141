@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fare Hike Simulator</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 20px; color: #222; }
+  button { padding: 10px 18px; font-size: 15px; cursor: pointer; }
+  table { border-collapse: collapse; margin: 12px 0 24px; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .muted { color: #666; }
+</style>
+</head>
+<body>
+<h1>Fare Hike Simulator</h1>
+<p>48 New Yorkers from Census data in Mott Haven, Jackson Heights, Bay Ridge and the Upper West Side
+   live through a subway fare change, week by week. Each one is an AI agent deciding how to get around.</p>
+
+<select id="scenario"></select>
+<button id="go">Run simulation</button>
+<p id="status" class="muted"></p>
+<div id="results"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+fetch("/api/scenarios").then(r => r.json()).then(list => {
+  $("scenario").innerHTML = list.map(s =>
+    `<option value="${s.key}">${s.name}: ${s.before} → ${s.after}</option>`).join("");
+});
+
+$("go").onclick = async () => {
+  $("go").disabled = true; $("results").innerHTML = "";
+  const job = await (await fetch("/api/simulations", {method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({scenario: $("scenario").value})})).json();
+  poll(job.job_id);
+};
+
+async function poll(id) {
+  const job = await (await fetch(`/api/simulations/${id}`)).json();
+  if (job.status === "running") {
+    $("status").textContent = `Simulating week ${job.week + 1} of ${job.total_weeks}…`;
+    return setTimeout(() => poll(id), 2000);
+  }
+  $("go").disabled = false;
+  if (job.status === "failed") { $("status").textContent = "Failed: " + job.error; return; }
+  $("status").textContent = `Done in ${job.summary.seconds}s`;
+  render(job.summary);
+}
+
+function table(rows, cols) {
+  return `<table><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr>` +
+    rows.map(r => `<tr>${cols.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("") + "</table>";
+}
+
+function render(s) {
+  const sign = x => (x > 0 ? "+" : "") + x + "%";
+  $("results").innerHTML =
+    `<h2>Transit trips per week</h2>` + table(s.trips, ["neighborhood", "before", "after", "change_pct"]) +
+    `<p><b>All neighborhoods: ${sign(s.total_change_pct)}</b> &nbsp;|&nbsp; typical real-world response: ${sign(s.yardstick_change_pct)}
+     &nbsp;|&nbsp; nobody reacts: 0%</p>` +
+    `<h2>Opinion of fares</h2><p class="muted">-2 strongly against … +2 strongly in favor</p>` +
+    table(s.opinion, ["neighborhood", "before", "after"]) +
+    `<p class="muted">${s.calls} agent decisions · ${s.errors} errors · ${s.violations} rule violations ·
+     ${s.tokens.prompt_tokens.toLocaleString()} prompt + ${s.tokens.completion_tokens.toLocaleString()} completion tokens</p>`;
+}
+</script>
+</body>
+</html>

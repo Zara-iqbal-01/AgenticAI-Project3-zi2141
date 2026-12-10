@@ -1,7 +1,7 @@
 """Run a full simulation: every resident decides every week, in parallel; the world engine
-costs out each choice. Saves the run to runs/ and prints how it compares to the yardsticks.
+costs out each choice.
 
-    uv run python simulate.py
+    uv run python simulate.py          # run once, save to runs/, print the report
 """
 import json
 import time
@@ -18,7 +18,7 @@ MAX_PARALLEL = 16
 FARE_ELASTICITY = -0.3  # commonly cited rule of thumb for transit; real riders barely react to small hikes
 
 
-def run(scenario_key: str = "jan-2026-hike") -> dict:
+def run(scenario_key: str = "jan-2026-hike", on_progress=None, save: bool = True) -> dict:
     scenario = SCENARIOS[scenario_key]
     residents = load_population()
     outcomes, decisions, t0 = [], [], time.time()
@@ -28,54 +28,75 @@ def run(scenario_key: str = "jan-2026-hike") -> dict:
         with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
             results = list(pool.map(lambda r: decide(r, week, scenario), residents))
         for r, (choice, usage) in zip(residents, results):
-            outcome = apply_choice(r, {k: v for k, v in choice.items() if k != "error"}, policy, week)
-            outcomes.append(outcome)
+            outcomes.append(apply_choice(r, {k: v for k, v in choice.items() if k != "error"}, policy, week))
             decisions.append({"week": week, "resident_id": r.id, **choice, "usage": usage})
+        if on_progress:
+            on_progress(week, scenario.total_weeks)
         print(f"week {week} ({policy.name}) done, {time.time() - t0:.0f}s")
 
     record = {"scenario": scenario_key, "outcomes": outcomes, "decisions": decisions,
               "seconds": round(time.time() - t0, 1)}
-    RUNS.mkdir(exist_ok=True)
-    path = RUNS / f"{scenario_key}-{time.strftime('%Y%m%d-%H%M%S')}.json"
-    path.write_text(json.dumps(record, indent=2))
-    print(f"\nSaved {path}")
+    if save:
+        RUNS.mkdir(exist_ok=True)
+        path = RUNS / f"{scenario_key}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+        path.write_text(json.dumps(record, indent=2))
+        print(f"\nSaved {path}")
     return record
 
 
-def report(record: dict):
+def summarize(record: dict) -> dict:
+    """The numbers that matter from one run, as plain JSON-friendly data."""
     scenario = SCENARIOS[record["scenario"]]
+    period = lambda w: "before" if w <= scenario.weeks_before else "after"
     out = pd.DataFrame(record["outcomes"])
     dec = pd.DataFrame(record["decisions"])
-    out["period"] = out["week"].map(lambda w: "before" if w <= scenario.weeks_before else "after")
-    pd.set_option("display.width", 200)
+    out["period"], dec["period"] = out["week"].map(period), dec["week"].map(period)
+    if "opinion" not in dec:
+        dec["opinion"] = None
 
-    # Ridership change: average weekly transit trips, after vs before
     per_week = out.groupby(["neighborhood", "period"])["transit_trips"].sum().unstack()
     per_week["before"] /= scenario.weeks_before
     per_week["after"] /= scenario.weeks_after
-    per_week["change_%"] = (100 * (per_week["after"] / per_week["before"] - 1)).round(1)
+
+    opinion = (dec.merge(out[["week", "resident_id", "neighborhood"]], on=["week", "resident_id"])
+                  .groupby(["neighborhood", "period"])["opinion"].mean().unstack())
 
     fare_change = scenario.after.base_fare / scenario.before.base_fare - 1
-    expected = round(100 * FARE_ELASTICITY * fare_change, 1)
-    total_change = round(100 * (per_week["after"].sum() / per_week["before"].sum() - 1), 1)
+    usage = [d["usage"] for d in record["decisions"] if d.get("usage")]
+    tokens = {k: int(sum(u.get(k, 0) for u in usage)) for k in ("prompt_tokens", "completion_tokens", "cached_tokens")}
 
+    return {
+        "scenario": scenario.name,
+        "trips": [{"neighborhood": nb,
+                   "before": round(float(row["before"]), 1),
+                   "after": round(float(row["after"]), 1),
+                   "change_pct": round(100 * (row["after"] / row["before"] - 1), 1) if row["before"] else None}
+                  for nb, row in per_week.iterrows()],
+        "total_change_pct": round(100 * (per_week["after"].sum() / per_week["before"].sum() - 1), 1),
+        "yardstick_change_pct": round(100 * FARE_ELASTICITY * fare_change, 1),
+        "fare_change_pct": round(100 * fare_change, 1),
+        "opinion": [{"neighborhood": nb, "before": round(float(row["before"]), 2),
+                     "after": round(float(row["after"]), 2)} for nb, row in opinion.iterrows()],
+        "calls": len(dec),
+        "errors": int(dec["error"].notna().sum()) if "error" in dec else 0,
+        "violations": int(sum(len(v) for v in out["violations"])),
+        "seconds": record["seconds"],
+        "tokens": tokens,
+    }
+
+
+def report(record: dict):
+    s = summarize(record)
+    pd.set_option("display.width", 200)
     print("\nTransit trips per week:")
-    print(per_week.round(1).to_string())
-    print(f"\nAll neighborhoods: {total_change:+}%   |   yardstick (elasticity {FARE_ELASTICITY} "
-          f"x {100 * fare_change:.1f}% fare rise): {expected:+}%   |   habit-only: 0.0%")
-
-    dec["period"] = dec["week"].map(lambda w: "before" if w <= scenario.weeks_before else "after")
+    print(pd.DataFrame(s["trips"]).to_string(index=False))
+    print(f"\nAll neighborhoods: {s['total_change_pct']:+}%   |   yardstick (elasticity {FARE_ELASTICITY} "
+          f"x {s['fare_change_pct']}% fare rise): {s['yardstick_change_pct']:+}%   |   habit-only: 0.0%")
     print("\nAverage opinion of fares (-2 against .. +2 in favor):")
-    print(dec.merge(out[["week", "resident_id", "neighborhood"]], on=["week", "resident_id"])
-             .groupby(["neighborhood", "period"])["opinion"].mean().unstack().round(2).to_string())
-
-    usage = pd.DataFrame([d["usage"] for d in record["decisions"] if d["usage"]])
-    errors = dec["error"].notna().sum() if "error" in dec else 0
-    violations = sum(len(v) for v in out["violations"])
-    print(f"\nCalls: {len(dec)}  errors: {errors}  rule violations: {violations}  "
-          f"time: {record['seconds']}s")
-    print(f"Tokens: {usage['prompt_tokens'].sum():,} prompt, {usage['completion_tokens'].sum():,} "
-          f"completion, {usage['cached_tokens'].sum():,} cached")
+    print(pd.DataFrame(s["opinion"]).to_string(index=False))
+    t = s["tokens"]
+    print(f"\nCalls: {s['calls']}  errors: {s['errors']}  rule violations: {s['violations']}  time: {s['seconds']}s")
+    print(f"Tokens: {t['prompt_tokens']:,} prompt, {t['completion_tokens']:,} completion, {t['cached_tokens']:,} cached")
 
 
 if __name__ == "__main__":
