@@ -246,7 +246,7 @@ const SUGGESTIONS = ["Who was hit hardest by the fare change, and how did they r
   "What share of their income do residents in each neighborhood spend getting around?"];
 $("suggest").innerHTML = SUGGESTIONS.map(q => `<button class="chip">${esc(q)}</button>`).join("");
 $("suggest").querySelectorAll(".chip").forEach(c => c.onclick = () => { $("q").value = c.textContent; askAnalyst(); });
-$("ask").onclick = askAnalyst; $("q").onkeydown = e => e.key === "Enter" && askAnalyst();
+$("ask").onclick = askAnalyst; $("q").onkeydown = e => { if (e.key === "Enter") askAnalyst(); };
 
 async function askAnalyst() {
   const q = $("q").value.trim(); if (!q || !jobId) return;
@@ -783,7 +783,7 @@ const Town = {
       <div id="ilog"><p class="muted">Ask ${d.sex === "female" ? "her" : "him"} anything: they answer from what they lived through in this run.</p></div>
       <div class="row"><input id="iq" placeholder="How are the fares treating you?"><button id="iask">Ask</button></div>
       <div class="row"><button class="ghost" id="resume">Let ${d.sex === "female" ? "her" : "him"} go ▸</button></div>`;
-    $("iask").onclick = () => this.ask(); $("iq").onkeydown = e => e.key === "Enter" && this.ask();
+    $("iask").onclick = () => this.ask(); $("iq").onkeydown = e => { if (e.key === "Enter") this.ask(); };
     $("resume").onclick = () => this.select(null);
   },
 
